@@ -20,3 +20,18 @@ test('the page opens, and the theme is remembered', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused();
   expect(problems).toEqual([]);
 });
+
+test('code of each language becomes smaller', async ({ page }) => {
+  const { problems } = watch(page);
+  await page.goto('./');
+  for (const [text, code] of [
+    ['go( 1 );', 'go(1);'],
+    ['.a { color: #ff0000; & .b { top: 0px } }', '.a{color:red;& .b{top:0}}'],
+    ['<p>a   b</p>\n<style>.a { color: #ff0000 }</style>\n<script>go( 1 );</script>', '<p>a b</p> <style>.a{color:red}</style> <script>go(1);</script>'],
+  ]) {
+    await page.getByLabel('Your code').fill(text);
+    await expect(page.getByLabel('Result')).toHaveValue(code);
+  }
+  expect(await page.evaluate(() => Engine.isInWorker())).toBe(true);
+  expect(problems).toEqual([]);
+});

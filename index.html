@@ -42,11 +42,54 @@
 
     <main id="main" tabindex="-1">
       <h1>Make code smaller</h1>
+      <p class="note">JavaScript, CSS and HTML. Everything happens in your browser; nothing is uploaded.</p>
+      <div class="try">
+        <div class="field">
+          <label for="input">Your code</label>
+          <textarea id="input" class="code" rows="14" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        </div>
+        <div id="settings" class="settings">
+          <div class="field">
+            <label for="language">Language</label>
+            <select id="language">
+              <option value="">Recognize it</option>
+              <option value="js">JavaScript</option>
+              <option value="css">CSS</option>
+              <option value="html">HTML</option>
+            </select>
+          </div>
+          <fieldset aria-describedby="level-note">
+            <legend>Level</legend>
+            <div class="segmented">
+              <label><input type="radio" name="level" value="spaces"><span>Spaces</span></label>
+              <label><input type="radio" name="level" value="safe" checked><span>Safe</span></label>
+              <label><input type="radio" name="level" value="smallest"><span>Smallest</span></label>
+            </div>
+          </fieldset>
+          <p id="level-note" class="note">Spaces removes only comments and spaces. Safe also shortens what no other file can see. Smallest may change names that other files use.</p>
+          <div class="checks">
+            <label><input type="checkbox" id="remove-console"> Remove console messages</label>
+            <label><input type="checkbox" id="keep-licenses" checked> Keep license comments</label>
+            <label><input type="checkbox" id="source-map"> Source map (JavaScript and CSS)</label>
+          </div>
+        </div>
+        <p id="status" class="status" role="status"></p>
+        <ul id="messages" class="messages" aria-label="Messages"></ul>
+        <div class="field">
+          <label for="result">Result</label>
+          <textarea id="result" class="code" rows="14" spellcheck="false" autocomplete="off" readonly></textarea>
+        </div>
+        <div id="map-holder" class="field" hidden>
+          <label for="map">Source map</label>
+          <textarea id="map" class="code" rows="4" spellcheck="false" autocomplete="off" readonly></textarea>
+        </div>
+      </div>
     </main>
     <noscript><p class="notice">MinifyLab needs JavaScript. It sends nothing anywhere.</p></noscript>
   </div>
 
   <script src="assets/js/app.js"></script>
   <script src="assets/js/engine.js"></script>
+  <script src="assets/js/try.js"></script>
 </body>
 </html>

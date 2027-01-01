@@ -31,6 +31,14 @@ for (const [size, options] of Object.entries(SIZES)) {
       test(`axe: ${size}, ${colorScheme}`, async ({ page }) => {
         await page.goto('./');
         await audit(page, 'the page');
+        await page.getByLabel('Source map (').check();
+        await page.getByLabel('Your code').fill('console.log( 1 );');
+        await expect(page.getByLabel('Source map', { exact: true })).toBeVisible();
+        await audit(page, 'a result');
+        if (size === 'phone') await checkPhone(page);
+        await page.getByLabel('Your code').fill('let = ;');
+        await expect(page.getByRole('list', { name: 'Messages' })).toContainText('Line 1');
+        await audit(page, 'a mistake');
         await page.getByRole('button', { name: 'More actions' }).click();
         await audit(page, 'the menu');
         if (size === 'phone') await checkPhone(page);

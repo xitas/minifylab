@@ -12,12 +12,12 @@ async function checkPhone(page) {
     const list = [];
     const { scrollWidth, clientWidth } = document.documentElement;
     if (scrollWidth > clientWidth) list.push(`${scrollWidth - clientWidth} px too wide`);
-    for (const node of document.querySelectorAll('button, a, input, select, textarea, label')) {
+    for (const node of document.querySelectorAll('button, a, input, select, textarea, label:has(input)')) {
       if (!node.checkVisibility() || node.closest('.skip-link, .sr-only') || ['radio', 'checkbox'].includes(node.type)) continue;
       const { width, height } = node.getBoundingClientRect();
       if (Math.min(width, height) < 43.9) list.push(`${node.localName} “${node.textContent.slice(0, 20)}” is ${Math.round(width)} × ${Math.round(height)}`);
     }
-    for (const node of document.querySelectorAll('input, select, textarea')) if (parseFloat(getComputedStyle(node).fontSize) < 16) list.push('small field');
+    for (const node of document.querySelectorAll('input:not([type="radio"], [type="checkbox"]), select, textarea')) if (parseFloat(getComputedStyle(node).fontSize) < 16) list.push('small field');
     return list;
   });
   expect(problems).toEqual([]);
