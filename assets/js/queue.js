@@ -10,6 +10,7 @@ class Queue {
   #items = [];
   #selected = null;
   #running = null; // The item in work.
+  #runs = 0;
 
   // `work(item)` gives a promise of a result, or of null when it was stopped.
   // `onChange(item)` is called after each change of an item.
@@ -54,6 +55,7 @@ class Queue {
     const item = this.#selected?.status === 'waiting' && this.#items.includes(this.#selected) ? this.#selected : this.#items.find(({ status }) => status === 'waiting');
     if (!item) return;
     this.#running = item;
+    const run = ++this.#runs;
     item.status = 'working';
     this.#onChange(item);
     let result;
@@ -63,7 +65,7 @@ class Queue {
       result = { ok: false, error: { message: `The minifier failed: ${error.message}.`, line: null, column: null, excerpt: null } };
     }
     // Stopped, or started again in the meantime: this result counts no more.
-    if (this.#running !== item || result === null) return;
+    if (this.#running !== item || this.#runs !== run || result === null) return;
     this.#running = null;
     item.status = result.ok ? 'done' : 'failed';
     item.result = result;

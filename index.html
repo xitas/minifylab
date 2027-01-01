@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'; frame-src 'none'; worker-src 'self' blob:; manifest-src 'self'">
   <meta name="referrer" content="no-referrer">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="dark light">
   <title>MinifyLab: make JavaScript, CSS and HTML smaller</title>
   <meta name="description" content="Makes JavaScript, CSS and HTML smaller in your browser. Nothing is uploaded.">
@@ -20,71 +20,184 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to the content</a>
-  <div class="app">
-    <header class="site-header">
+  <div id="app" class="app" data-mode="one" data-view="code">
+    <header class="site-header" id="header">
       <a class="brand" href="./" aria-label="MinifyLab, start page">
-        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M5 16h8M9 12l4 4-4 4M27 16h-8M23 12l-4 4 4 4" class="logo-lines"/></svg>
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M16 7v18M5 16h7M9 12.5l3.5 3.5L9 19.5M27 16h-7M23 12.5 19.5 16l3.5 3.5" class="logo-lines"/></svg>
         <span class="site-title">MinifyLab</span>
       </a>
-      <div class="more" id="more-holder">
-        <button type="button" id="more" class="icon-button" aria-label="More actions" title="More actions" aria-expanded="false" aria-controls="more-menu">⋯</button>
-        <div id="more-menu" class="menu" hidden>
-          <div class="menu-item"><span aria-hidden="true">Theme</span>
-              <div class="theme-switch" role="group" aria-label="Theme">
+      <fieldset id="language" class="language">
+        <legend class="sr-only">Language</legend>
+        <div class="segmented">
+            <label><input type="radio" name="language" value="js"><span>JavaScript</span></label>
+            <label><input type="radio" name="language" value="css"><span>CSS</span></label>
+            <label><input type="radio" name="language" value="html"><span>HTML</span></label>
+        </div>
+        <span id="language-ask" class="language-ask" hidden>Which language is it?</span>
+      </fieldset>
+      <div class="header-end">
+        <span class="note stays">Stays on this device</span>
+        <button type="button" id="paste-code" class="button wide-only">Paste code</button>
+        <button type="button" id="open" class="button" aria-label="Open files"><span>Open<span class="wide-only"> files</span></span></button>
+        <div class="menu-holder" data-menu>
+          <button type="button" id="more" class="icon-button" aria-label="More actions" title="More actions">⋯</button>
+          <div id="more-menu" class="menu" hidden>
+            <button type="button" id="open-folder" class="menu-item">Open a folder</button>
+            <button type="button" id="paste-code-item" class="menu-item">Paste code</button>
+            <div class="menu-item"><span aria-hidden="true">Theme</span>
+                <div class="theme-switch" role="group" aria-label="Theme">
                 <button type="button" data-theme-choice="system" aria-pressed="true" aria-label="System theme" title="System theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M8.5 20h7M12 16v4"/></svg></button>
                 <button type="button" data-theme-choice="light" aria-pressed="false" aria-label="Light theme" title="Light theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5V4M12 20v2.5M4.6 4.6l1.7 1.7M17.7 17.7l1.7 1.7M1.5 12H4M20 12h2.5M4.6 19.4l1.7-1.7M17.7 6.3l1.7-1.7"/></svg></button>
                 <button type="button" data-theme-choice="dark" aria-pressed="false" aria-label="Dark theme" title="Dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
-              </div>
+                </div>
+                </div>
           </div>
         </div>
       </div>
+      <input type="file" id="file-field" multiple accept=".js,.mjs,.cjs,.css,.html,.htm" hidden>
+      <input type="file" id="folder-field" webkitdirectory hidden>
     </header>
 
+    <div id="notice" class="notice" role="region" aria-label="Files that were left out" hidden>
+      <ul id="notice-list"></ul>
+      <button type="button" id="notice-close" class="icon-button" aria-label="Close this message">×</button>
+    </div>
+
     <main id="main" tabindex="-1">
-      <h1>Make code smaller</h1>
-      <p class="note">JavaScript, CSS and HTML. Everything happens in your browser; nothing is uploaded.</p>
-      <div class="try">
-        <div class="field">
-          <label for="input">Your code</label>
-          <textarea id="input" class="code" rows="14" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      <h1 class="sr-only">MinifyLab: make JavaScript, CSS and HTML smaller</h1>
+
+      <section id="files" class="files" aria-label="Files">
+        <div class="files-head">
+          <h2 id="files-count"></h2>
+          <span id="files-failed" class="note"></span>
         </div>
-        <div id="settings" class="settings">
-          <div class="field">
-            <label for="language">Language</label>
-            <select id="language">
-              <option value="">Recognize it</option>
-              <option value="js">JavaScript</option>
-              <option value="css">CSS</option>
-              <option value="html">HTML</option>
-            </select>
+        <p id="names-warning" class="warning" hidden><span aria-hidden="true">▲</span> Smallest changes names at the top of files. If one file uses names of another, it may stop working.</p>
+        <div id="files-scroll" class="files-scroll">
+          <ul id="files-list" class="files-list"></ul>
+          <div class="dropzone">
+            <span>Drop files or a folder here</span>
+            <button type="button" id="choose-folder" class="link-button">Choose a folder</button>
           </div>
-          <fieldset aria-describedby="level-note">
-            <legend>Level</legend>
-            <div class="segmented">
-              <label><input type="radio" name="level" value="spaces"><span>Spaces</span></label>
-              <label><input type="radio" name="level" value="safe" checked><span>Safe</span></label>
-              <label><input type="radio" name="level" value="smallest"><span>Smallest</span></label>
+        </div>
+        <div class="total">
+          <p id="total-title" class="total-title"></p>
+          <p id="total-sizes" class="total-sizes"></p>
+          <p id="total-note" class="note"></p>
+          <button type="button" class="button primary" data-action="download-all">Download all (.zip)</button>
+        </div>
+      </section>
+
+      <section id="work" class="work" aria-label="Code">
+        <div id="summary" class="summary">
+          <p id="summary-title" class="summary-title">Make code smaller</p>
+          <p id="summary-sizes" class="summary-sizes"></p>
+          <p class="summary-gzip"><span id="gzip-long" class="wide-only"></span><span id="gzip-short" class="narrow-only"></span></p>
+          <p id="working" class="working" hidden><span id="working-text">Working…</span> <button type="button" id="stop" class="button">Stop</button></p>
+          <div class="bar" aria-hidden="true"><div id="summary-bar" class="bar-fill"></div></div>
+        </div>
+
+        <div class="panels">
+          <section id="source" class="panel" aria-labelledby="source-title">
+            <div class="panel-head">
+              <h2 id="source-title">Your code</h2>
+              <div class="panel-actions">
+                <button type="button" id="paste" class="button">Paste</button>
+                <button type="button" id="clear" class="button">Clear</button>
+              </div>
             </div>
-          </fieldset>
-          <p id="level-note" class="note">Spaces removes only comments and spaces. Safe also shortens what no other file can see. Smallest may change names that other files use.</p>
-          <div class="checks">
-            <label><input type="checkbox" id="remove-console"> Remove console messages</label>
-            <label><input type="checkbox" id="keep-licenses" checked> Keep license comments</label>
-            <label><input type="checkbox" id="source-map"> Source map (JavaScript and CSS)</label>
+            <p id="source-note" class="panel-note" hidden></p>
+            <textarea id="input" class="code" aria-label="Your code" aria-describedby="source-note" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+          </section>
+
+          <section id="output" class="panel" aria-labelledby="output-title">
+            <div class="panel-head">
+              <button type="button" id="back" class="button"><span aria-hidden="true">←</span>&nbsp;Back</button>
+              <div class="panel-title">
+                <h2 id="output-title">Minified</h2>
+                <span id="output-old" class="old-mark" hidden>Old result</span>
+                <span id="output-gzip" class="note"></span>
+              </div>
+              <div id="side" class="segmented" role="radiogroup" aria-label="Show">
+            <label><input type="radio" name="side" value="original"><span>Original</span></label>
+            <label><input type="radio" name="side" value="minified" checked><span>Minified</span></label>
+              </div>
+              <div class="panel-actions">
+                <div class="menu-holder" data-menu>
+                  <button type="button" class="button" data-action="download">Download</button>
+                  <div class="menu" hidden>
+                    <button type="button" class="menu-item" data-action="download-code"></button>
+                    <button type="button" class="menu-item" data-action="download-map"></button>
+                  </div>
+                </div>
+                <button type="button" class="button primary" data-action="copy">Copy</button>
+              </div>
+            </div>
+            <div id="empty" class="message">
+              <p>Paste or type code<span class="wide-only">, or drop files anywhere</span>.</p>
+              <div class="examples" role="group" aria-labelledby="examples-title">
+                <span id="examples-title" class="note">Try an example:</span>
+                <button type="button" class="button" data-example="js">JavaScript</button>
+                <button type="button" class="button" data-example="css">CSS</button>
+                <button type="button" class="button" data-example="html">HTML</button>
+              </div>
+            </div>
+            <div id="mistake" class="message" hidden>
+              <p><span aria-hidden="true">▲</span> <span id="mistake-text"></span></p>
+              <pre id="mistake-line" class="code-line"></pre>
+              <button type="button" id="go-to-line" class="button"></button>
+            </div>
+            <textarea id="result" class="code" aria-label="Minified code" spellcheck="false" autocomplete="off" readonly hidden></textarea>
+            <ul id="notes" class="notes" aria-label="Notes about the result"></ul>
+          </section>
+        </div>
+      </section>
+
+      <section id="options" class="options" aria-labelledby="level-title">
+        <fieldset aria-describedby="level-note">
+          <legend id="level-title">How much to change</legend>
+          <div class="segmented">
+            <label><input type="radio" name="level" value="spaces"><span>Spaces</span></label>
+            <label><input type="radio" name="level" value="safe" checked><span>Safe</span></label>
+            <label><input type="radio" name="level" value="smallest"><span>Smallest</span></label>
+          </div>
+        </fieldset>
+        <p id="level-note" class="note"></p>
+        <div class="checks">
+          <label data-option="removeConsole"><input type="checkbox"><span>Remove console messages</span></label>
+          <label data-option="keepLicenses"><input type="checkbox"><span>Keep license comments</span></label>
+          <label data-option="sourceMap"><input type="checkbox"><span>Make a source map<small>Shows your own code when you look for errors</small></span></label>
+          <label data-option="addMin"><input type="checkbox"><span>Add .min to the names<small>In the ZIP. Links between files then need changing</small></span></label>
+        </div>
+        <p class="note other-tools">JSON or SVG? Use <a href="https://xitas.github.io/json-prettify/">JSON Prettify</a> or <a href="https://xitas.github.io/svgstudio/">SVGStudio</a>.</p>
+      </section>
+    </main>
+
+    <div id="bottom" class="bottom" role="region" aria-label="Parts and results">
+      <div class="segmented tabs" role="group" aria-label="Show">
+        <button type="button" data-view-choice="code">Your code</button>
+        <button type="button" data-view-choice="result">Minified</button>
+        <button type="button" data-view-choice="list">Files</button>
+        <button type="button" data-view-choice="options">Options</button>
+      </div>
+      <div class="bottom-actions">
+        <div class="menu-holder" data-menu>
+          <button type="button" class="button" data-action="download">Download</button>
+          <div class="menu" hidden>
+            <button type="button" class="menu-item" data-action="download-code"></button>
+            <button type="button" class="menu-item" data-action="download-map"></button>
           </div>
         </div>
-        <p id="status" class="status" role="status"></p>
-        <ul id="messages" class="messages" aria-label="Messages"></ul>
-        <div class="field">
-          <label for="result">Result</label>
-          <textarea id="result" class="code" rows="14" spellcheck="false" autocomplete="off" readonly></textarea>
-        </div>
-        <div id="map-holder" class="field" hidden>
-          <label for="map">Source map</label>
-          <textarea id="map" class="code" rows="4" spellcheck="false" autocomplete="off" readonly></textarea>
-        </div>
+        <button type="button" class="button primary" data-action="copy">Copy</button>
       </div>
-    </main>
+      <button type="button" class="button primary" data-action="download-all">Download all (.zip)</button>
+    </div>
+
+    <div id="toast" class="toast" role="region" aria-label="Message" hidden>
+      <span id="toast-text"></span>
+      <button type="button" id="toast-undo" class="button">Undo</button>
+      <button type="button" id="toast-close" class="icon-button" aria-label="Close this message">×</button>
+    </div>
+    <p id="announce" class="sr-only" role="status"></p>
     <noscript><p class="notice">MinifyLab needs JavaScript. It sends nothing anywhere.</p></noscript>
   </div>
 
@@ -96,6 +209,9 @@
   <script src="assets/js/intake.js"></script>
   <script src="assets/js/queue.js"></script>
   <script src="assets/js/engine.js"></script>
-  <script src="assets/js/try.js"></script>
+  <script src="assets/js/language.js"></script>
+  <script src="assets/js/options.js"></script>
+  <script src="assets/js/file-list.js"></script>
+  <script src="assets/js/screen.js"></script>
 </body>
 </html>

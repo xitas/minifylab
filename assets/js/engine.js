@@ -109,7 +109,7 @@ const Engine = (() => {
       result = failure(`Here the work can’t be done in the background, and a text this long would stop the page. Up to ${MAX_ON_PAGE / 1000} KB are possible.`);
     } else {
       try {
-        loading ??= Promise.all(SCRIPTS.map(addScript));
+        loading ??= Promise.all(SCRIPTS.filter((name) => !document.querySelector(`script[src$="/${name}"]`)).map(addScript));
         await loading;
         await new Promise((resolve) => { setTimeout(resolve); }); // Lets the page show what it has.
         if (task !== current) return;

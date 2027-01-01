@@ -25,7 +25,7 @@ test('the page has no inline handlers or styles', () => {
 });
 
 test('the page only points to its own files', () => {
-  const addresses = [...html.matchAll(/\s(?:src|href)="([^"]*)"/g)].map(([, address]) => address).filter((address) => !['#main', './', 'https://xitas.github.io/minifylab/'].includes(address));
+  const addresses = [...html.matchAll(/\s(?:src|href)="([^"]*)"/g)].map(([, address]) => address).filter((address) => !['#main', './', 'https://xitas.github.io/minifylab/', 'https://xitas.github.io/json-prettify/', 'https://xitas.github.io/svgstudio/'].includes(address));
   assert.ok(addresses.length > 4);
   for (const address of addresses) {
     assert.match(address, /^assets\//);
@@ -47,5 +47,5 @@ test('the page loads no script twice', () => {
   // The others are for the worker, or for the page if there is none.
   const engine = vm.runInNewContext(`${read('assets/js/engine.js')}; Engine.SCRIPTS`);
   const others = [...engine, 'worker.js'].map((name) => `assets/js/${name}`);
-  assert.deepEqual([...loaded, ...others].toSorted(), scripts.toSorted());
+  assert.deepEqual([...new Set([...loaded, ...others])].toSorted(), scripts.toSorted());
 });
