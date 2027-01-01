@@ -8,6 +8,7 @@ const Minify = (() => {
   const RUNNERS = {
     js: (vendor, text, options) => MinifyJs.run(vendor, text, options),
     css: (vendor, text, options) => MinifyCss.run(vendor, text, options),
+    html: (vendor, text, options) => MinifyHtml.run(vendor, text, options, Vendor.load),
   };
   const ENDINGS = { js: 'js', css: 'css' };
 
