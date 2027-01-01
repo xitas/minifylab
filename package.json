@@ -16,7 +16,8 @@
     "test:browser:webkit": "playwright test --project=webkit",
     "test:a11y": "playwright test --project=a11y",
     "serve": "node tools/serve.js",
-    "vendor": "node tools/vendor.js"
+    "vendor": "node tools/vendor.js",
+    "perf": "node tools/perf.js"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
