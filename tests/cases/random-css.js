@@ -10,6 +10,13 @@ const LENGTHS = ['0', '0px', '1px', '2px', '3px', '10.0px', '0.50em', 'auto', 'c
 const SIDES = ['top', 'right', 'bottom', 'left'];
 const LOGICAL = ['inline-start', 'inline-end', 'block-start', 'block-end', 'inline', 'block'];
 
+// The same property twice: the first one is for browsers that don't know the
+// second. Some of these are unknown everywhere.
+const FALLBACKS = [
+  ['width', '100vh', '100dvh'], ['height', '10px', 'max(1px, 2dvh)'], ['color', 'red', 'oklch(60% 0.15 50)'], ['color', 'blue', 'color-mix(in srgb, red 50%, blue)'], ['display', '-webkit-box', 'flex'], ['background', 'red', 'linear-gradient(red, blue)'],
+  ['position', '-webkit-sticky', 'sticky'], ['margin-top', '1px', 'not-known(1px)'], ['padding', '1px 2px', '1dvh 2px'], ['overflow', 'hidden', 'clip'], ['width', 'calc(1px + 2px)', 'calc-size(auto, size)'], ['inset', '0px', 'env(nothing)'], ['text-align', 'inherit', '-webkit-match-parent'], ['min-width', '0px', 'var(--size)'],
+];
+
 function make(seed) {
   const { pick, chance, below, some } = random(seed);
   const length = () => pick(LENGTHS);
@@ -51,6 +58,10 @@ function make(seed) {
     () => `all: ${pick(['unset', 'initial', 'revert'])}`,
     () => `--${pick(['color', 'size', 'odd'])}: ${pick(['red', '5px', '#FF0000', '{ a: b }', '', '0px', 'calc(1px  + 1px)'])}`,
     () => `-webkit-${pick(['box-shadow: 0 0 1px red', 'user-select: none', 'line-clamp: 2', 'transform: none'])}`,
+    () => {
+      const [name, old, fresh] = pick(FALLBACKS);
+      return `${name}: ${old}; ${name}: ${fresh}`;
+    },
     () => `unknown-${pick(['one', 'two'])}: ${pick(['1  2', 'x(y)'])}`,
   ];
   const property = () => pick(PROPERTIES)() + (chance(0.08) ? ' !important' : '');
@@ -84,4 +95,4 @@ function make(seed) {
   return Array.from({ length: 2 + below(9) }, top).join('\n');
 }
 
-module.exports = { make };
+module.exports = { FALLBACKS, make };

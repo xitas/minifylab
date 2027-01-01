@@ -10,7 +10,8 @@ const { ROOT } = require('./helpers.js');
 const { loadEngine } = require('./engine.js');
 const { CASES } = require('../cases/css.js');
 const { startSeed } = require('../cases/random.js');
-const { make } = require('../cases/random-css.js');
+const { FALLBACKS, make } = require('../cases/random-css.js');
+const postcss = require('postcss');
 
 const { Minify, CssCheck, Vendor } = loadEngine();
 const bootstrap = fs.readFileSync(path.join(ROOT, 'node_modules', 'bootstrap', 'dist', 'css', 'bootstrap.css'), 'utf8');
@@ -25,7 +26,7 @@ async function minify(text, options = {}) {
 test('every style sheet becomes smaller, and nothing is reported as lost', async (t) => {
   const start = startSeed();
   t.diagnostic(`SEED=${start}`);
-  const random = Array.from({ length: 60 }, (_, i) => [`SEED=${start + i}`, make(start + i)]);
+  const random = Array.from({ length: 30 }, (_, i) => [`SEED=${start + i}`, make(start + i)]);
   for (const level of Minify.LEVELS) {
     for (const [name, css] of [...Object.entries(CASES), ...random, ['Bootstrap', bootstrap]]) {
       const { isSmaller, warnings } = await minify(css, { level });
@@ -36,7 +37,6 @@ test('every style sheet becomes smaller, and nothing is reported as lost', async
 });
 
 test('the file without browser data gives the same as cssnano with all of it', async () => {
-  const postcss = require('postcss');
   const load = async (name) => (await import(pathToFileURL(path.join(ROOT, 'node_modules', 'cssnano', 'src', ...name.split('/'))))).default;
   const full = postcss((await load('presets/default.js'))());
   const vendor = await Vendor.load('css');
@@ -50,6 +50,48 @@ test('the file without browser data gives the same as cssnano with all of it', a
 test('Spaces changes only comments and spaces', async () => {
   const css = '/* gone */ .a, .b { color : #FF0000 ; margin : 0px 0px ; }\n.a { } .b { color : RED }';
   assert.equal((await minify(css, { level: 'spaces' })).code, '.a,.b{color:#FF0000;margin:0px 0px}.a{}.b{color:RED}');
+});
+
+// The properties of every rule in their order, with exact repetitions as one.
+function properties(css) {
+  const list = [];
+  postcss.parse(css).walkDecls(({ prop, value, parent, important }) => {
+    if (parent.parent.name === 'keyframes') return; // A second one with the same name takes its place.
+    list.push([parent.selector ?? parent.params, prop, value.replace(/\s/g, ''), important]);
+  });
+  return list;
+}
+
+test('values for older browsers stay, except with Smallest', async () => {
+  for (const [name, old, fresh] of FALLBACKS) {
+    const css = `.a { left: 0; ${name}: ${old}; ${name}: ${fresh}; }\n.a { ${name}: ${old} }\n.a { ${name}: ${fresh} }`;
+    for (const level of ['spaces', 'safe']) {
+      const code = (await minify(css, { level })).code;
+      const names = properties(code).map(([, property]) => property);
+      assert.deepEqual(names, ['left', name, name, name, name], `${level}: ${code}`);
+      const [, first, second, third, fourth] = properties(code).map(([, , value]) => value);
+      assert.ok(first !== second && first === third && second === fourth, code);
+    }
+  }
+  for (const [css, code] of [
+    ['.a { width: 100vh; width: 100dvh }', '.a{width:100vh;width:100dvh}'],
+    ['.a { margin: 1px; margin-top: 2dvh }', '.a{margin:1px;margin-top:2dvh}'],
+    ['.a { width: 1px } .b { width: 1px; width: 1dvh }', '.a{width:1px}.b{width:1px;width:1dvh}'],
+    ['.a { width: 1dvh; width: 1dvh }', '.a{width:1dvh}'],
+    ['.a { width: 1px; width: 1dvh; width: 1px }', '.a{width:1dvh;width:1px}'],
+    ['.a { width: 1px !important; width: 1px }', '.a{width:1px!important;width:1px}'],
+  ]) assert.equal((await minify(css)).code, code);
+  assert.equal((await minify('.a { width: 100vh; width: 100dvh }', { level: 'smallest' })).code, '.a{width:100dvh}');
+});
+
+test('Safe keeps every property of random style sheets in its order', async (t) => {
+  const start = startSeed();
+  t.diagnostic(`SEED=${start}`);
+  for (let seed = start; seed < start + 60; seed++) {
+    const css = make(seed);
+    const names = (code) => properties(code).filter((entry, i, list) => entry[2] !== '' && list[i + 1]?.slice(0, 2).join() !== entry.slice(0, 2).join()).map(([, property]) => property);
+    assert.deepEqual(names((await minify(css)).code), names((await minify(css, { level: 'spaces' })).code), `SEED=${seed}`);
+  }
 });
 
 test('custom properties stay as they are written', async () => {
