@@ -14,10 +14,12 @@ const Minify = (() => {
 
   // Takes { text, language, fileName, options }; without a language, it is
   // recognized. Returns one of
-  // { ok: true, language, code, isSmaller, sizes, gzip, warnings, map }
+  // { ok: true, language, code, isSmaller, isChecked, sizes, gzip, warnings, map }
   // { ok: false, language, error: { message, line, column, excerpt } }
   // `sizes` and `gzip` are { before, after }; without gzip in this browser, null.
-  // `map` is the source map as a text, or null.
+  // `isChecked` tells that the code was read by the parser of its language, or that
+  // the page was compared with the original. `map` is the source map as a text, or
+  // null.
   async function run({ text, language: chosen = null, fileName = '', options: given = {} }) {
     const options = { ...DEFAULTS, ...given };
     if (!LEVELS.includes(options.level)) throw new RangeError(`Unknown level: ${options.level}`);
@@ -30,7 +32,7 @@ const Minify = (() => {
       if (!(language in RUNNERS)) throw new RangeError(`Unknown language: ${language}`);
       const filename = fileName.split(/[\\/]/).at(-1) || `input.${ENDINGS[language] ?? 'html'}`;
       const isModule = /\.mjs$/i.test(fileName) ? true : undefined;
-      const result = source.trim() === '' ? { code: source, map: null, warnings: [] } : await RUNNERS[language](await Vendor.load(language), source, { ...options, filename, isModule });
+      const result = source.trim() === '' ? { code: source, map: null, warnings: [], isChecked: false } : await RUNNERS[language](await Vendor.load(language), source, { ...options, filename, isModule });
 
       const before = Measure.bytes(text);
       let code = mark + result.code;
@@ -51,6 +53,7 @@ const Minify = (() => {
         language,
         code,
         isSmaller,
+        isChecked: result.isChecked ?? true,
         sizes: { before, after: Measure.bytes(code) },
         gzip: gzipBefore === null ? null : { before: gzipBefore, after: gzipAfter },
         warnings,

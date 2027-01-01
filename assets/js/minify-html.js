@@ -249,7 +249,7 @@ const MinifyHtml = (() => {
       }
       different ??= problem;
     }
-    return { code: text, map: null, warnings: [`This page stays as it is, because browsers would read a smaller one differently. The first difference is near <${different ?? 'html'}>.`] };
+    return { code: text, map: null, isChecked: false, warnings: [`This page stays as it is, because browsers would read a smaller one differently. The first difference is near <${different ?? 'html'}>.`] };
   }
 
   return { run };
