@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>MinifyLab: make JavaScript, CSS and HTML smaller</title>
+  <meta name="description" content="Makes JavaScript, CSS and HTML smaller in your browser. Nothing is uploaded.">
+  <link rel="canonical" href="https://xitas.github.io/minifylab/">
+  <!-- theme.js keeps these in step with the chosen theme. -->
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f2" data-bg="#f2f2f2">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1c1c" data-bg="#1c1c1c">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <!-- Loaded before the body so the saved theme applies before first paint. -->
+  <script src="assets/js/settings.js"></script>
+  <script src="assets/js/theme.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the content</a>
+  <div class="app">
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="MinifyLab, start page">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M5 16h8M9 12l4 4-4 4M27 16h-8M23 12l-4 4 4 4" class="logo-lines"/></svg>
+        <span class="site-title">MinifyLab</span>
+      </a>
+      <div class="more" id="more-holder">
+        <button type="button" id="more" class="icon-button" aria-label="More actions" title="More actions" aria-expanded="false" aria-controls="more-menu">⋯</button>
+        <div id="more-menu" class="menu" hidden>
+          <div class="menu-item"><span aria-hidden="true">Theme</span>
+              <div class="theme-switch" role="group" aria-label="Theme">
+                <button type="button" data-theme-choice="system" aria-pressed="true" aria-label="System theme" title="System theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M8.5 20h7M12 16v4"/></svg></button>
+                <button type="button" data-theme-choice="light" aria-pressed="false" aria-label="Light theme" title="Light theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5V4M12 20v2.5M4.6 4.6l1.7 1.7M17.7 17.7l1.7 1.7M1.5 12H4M20 12h2.5M4.6 19.4l1.7-1.7M17.7 6.3l1.7-1.7"/></svg></button>
+                <button type="button" data-theme-choice="dark" aria-pressed="false" aria-label="Dark theme" title="Dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+              </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <h1>Make code smaller</h1>
+      <p class="note">JavaScript, CSS and HTML. Everything happens in your browser; nothing is uploaded.</p>
+      <div class="try">
+        <div class="field">
+          <label for="input">Your code</label>
+          <textarea id="input" class="code" rows="14" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        </div>
+        <div id="settings" class="settings">
+          <div class="field">
+            <label for="language">Language</label>
+            <select id="language">
+              <option value="">Recognize it</option>
+              <option value="js">JavaScript</option>
+              <option value="css">CSS</option>
+              <option value="html">HTML</option>
+            </select>
+          </div>
+          <fieldset aria-describedby="level-note">
+            <legend>Level</legend>
+            <div class="segmented">
+              <label><input type="radio" name="level" value="spaces"><span>Spaces</span></label>
+              <label><input type="radio" name="level" value="safe" checked><span>Safe</span></label>
+              <label><input type="radio" name="level" value="smallest"><span>Smallest</span></label>
+            </div>
+          </fieldset>
+          <p id="level-note" class="note">Spaces removes only comments and spaces. Safe also shortens what no other file can see. Smallest may change names that other files use.</p>
+          <div class="checks">
+            <label><input type="checkbox" id="remove-console"> Remove console messages</label>
+            <label><input type="checkbox" id="keep-licenses" checked> Keep license comments</label>
+            <label><input type="checkbox" id="source-map"> Source map (JavaScript and CSS)</label>
+          </div>
+        </div>
+        <p id="status" class="status" role="status"></p>
+        <ul id="messages" class="messages" aria-label="Messages"></ul>
+        <div class="field">
+          <label for="result">Result</label>
+          <textarea id="result" class="code" rows="14" spellcheck="false" autocomplete="off" readonly></textarea>
+        </div>
+        <div id="map-holder" class="field" hidden>
+          <label for="map">Source map</label>
+          <textarea id="map" class="code" rows="4" spellcheck="false" autocomplete="off" readonly></textarea>
+        </div>
+      </div>
+    </main>
+    <noscript><p class="notice">MinifyLab needs JavaScript. It sends nothing anywhere.</p></noscript>
+  </div>
+
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/engine.js"></script>
+  <script src="assets/js/try.js"></script>
+</body>
+</html>
