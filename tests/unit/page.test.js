@@ -5,6 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const { ROOT } = require('./helpers.js');
 
 const read = (name) => fs.readFileSync(path.join(ROOT, name), 'utf8');
@@ -43,4 +44,8 @@ test('the page loads no script twice', () => {
   const loaded = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(([, address]) => address);
   assert.equal(new Set(loaded).size, loaded.length);
   for (const name of loaded) assert.ok(scripts.includes(name), name);
+  // The others are for the worker, or for the page if there is none.
+  const engine = vm.runInNewContext(`${read('assets/js/engine.js')}; Engine.SCRIPTS`);
+  const others = [...engine, 'worker.js'].map((name) => `assets/js/${name}`);
+  assert.deepEqual([...loaded, ...others].toSorted(), scripts.toSorted());
 });

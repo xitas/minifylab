@@ -7,7 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { ROOT } = require('./helpers.js');
 
-const SCRIPTS = ['code-error', 'language', 'templates', 'vendor', 'measure', 'minify-js', 'css-check', 'minify-css', 'html-check', 'minify-html', 'minify'];
+const SCRIPTS = vm.runInNewContext(`${fs.readFileSync(path.join(ROOT, 'assets', 'js', 'engine.js'), 'utf8')}; Engine.SCRIPTS`);
 const GLOBALS = ['CodeError', 'Language', 'Templates', 'Vendor', 'Measure', 'MinifyJs', 'CssCheck', 'MinifyCss', 'HtmlCheck', 'MinifyHtml', 'Minify'];
 
 function loadEngine(changes = {}) {
@@ -17,8 +17,8 @@ function loadEngine(changes = {}) {
     loaded.push(path.basename(address));
     vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets', 'js', address), 'utf8'), context);
   };
-  for (const name of SCRIPTS) vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets', 'js', `${name}.js`), 'utf8'), context, { filename: `${name}.js` });
+  for (const name of SCRIPTS) vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets', 'js', name), 'utf8'), context, { filename: name });
   return { ...vm.runInContext(`({ ${GLOBALS.join(', ')} })`, context), loaded, context };
 }
 
-module.exports = { SCRIPTS, loadEngine };
+module.exports = { loadEngine };
