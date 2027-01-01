@@ -25,8 +25,8 @@ const Vendor = (() => {
 
   async function start({ file, name }, language) {
     try {
-      // Addresses in a worker begin at its own file.
-      if (typeof importScripts === 'function') importScripts(`../vendor/${file}`);
+      // Addresses in a worker begin at its own file, or at the folder it was given.
+      if (typeof importScripts === 'function') importScripts(`${globalThis.workerBase ?? ''}../vendor/${file}`);
       else await addScript(`assets/vendor/${file}`);
     } catch (error) {
       if (error.name === 'SyntaxError') throw new CodeError(`This browser is too old for ${Language.NAMES[language]}.`);

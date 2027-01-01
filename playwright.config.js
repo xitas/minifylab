@@ -20,7 +20,7 @@ module.exports = defineConfig({
   projects: [
     { name: 'chromium', testIgnore: SEPARATE, use: { browserName: 'chromium' } },
     { name: 'firefox', testIgnore: SEPARATE, use: { browserName: 'firefox' } },
-    { name: 'webkit', testMatch: 'smoke.spec.js', use: { browserName: 'webkit' } },
+    { name: 'webkit', testMatch: ['smoke.spec.js', 'policy.spec.js'], use: { browserName: 'webkit' } },
     { name: 'a11y', testMatch: 'a11y.spec.js', use: { browserName: 'chromium' } },
   ],
   webServer: { command: `node tools/serve.js ${port}`, url, reuseExistingServer: false },

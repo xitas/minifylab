@@ -32,6 +32,6 @@ test('code of each language becomes smaller', async ({ page }) => {
     await page.getByLabel('Your code').fill(text);
     await expect(page.getByLabel('Result')).toHaveValue(code);
   }
-  expect(await page.evaluate(() => Engine.isInWorker())).toBe(true);
+  expect(await page.evaluate(() => Engine.way())).toBe('blob');
   expect(problems).toEqual([]);
 });
