@@ -30,18 +30,41 @@ for (const [size, options] of Object.entries(SIZES)) {
 
       test(`axe: ${size}, ${colorScheme}`, async ({ page }) => {
         await page.goto('./');
-        await audit(page, 'the page');
-        await page.getByLabel('Source map (').check();
-        await page.getByLabel('Your code').fill('console.log( 1 );');
-        await expect(page.getByLabel('Source map', { exact: true })).toBeVisible();
-        await audit(page, 'a result');
-        if (size === 'phone') await checkPhone(page);
-        await page.getByLabel('Your code').fill('let = ;');
-        await expect(page.getByRole('list', { name: 'Messages' })).toContainText('Line 1');
-        await audit(page, 'a mistake');
+        const look = async (where) => {
+          await audit(page, where);
+          if (size === 'phone') for (const viewport of PHONES) {
+            await page.setViewportSize(viewport);
+            await checkPhone(page);
+          }
+        };
+        const show = (name) => size === 'phone' && page.getByRole('button', { name, exact: true }).click();
+        await look('the empty page');
         await page.getByRole('button', { name: 'More actions' }).click();
-        await audit(page, 'the menu');
-        if (size === 'phone') await checkPhone(page);
+        await look('the menu');
+        await page.keyboard.press('Escape');
+        await show('Options');
+        await look('the options');
+        await page.getByLabel('Make a source map').check();
+        await show('Your code');
+        const input = page.getByRole('textbox', { name: 'Your code' });
+        await input.fill('console.log( 1 );');
+        await look('the code');
+        await show('Minified');
+        await expect(page.getByText('Checked:')).toBeVisible();
+        await page.getByRole('button', { name: 'Download', exact: true }).click();
+        await look('a result');
+        await page.keyboard.press('Escape');
+        await show('Your code');
+        await input.fill('let = ;');
+        await show('Minified');
+        await expect(page.locator('#mistake-text')).toContainText('Line 1');
+        await look('a mistake');
+        await page.locator('#file-field').setInputFiles(['a.js', 'b.css', 'bad.js', 'c.min.js', 'd.json'].map((name) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(name === 'bad.js' ? 'let' : '/* x */ .5') })));
+        await expect(page.locator('#notice')).toContainText('1 JSON file');
+        await expect(page.locator('#total-title')).not.toContainText('Working');
+        await look('the files');
+        await page.locator('.row').first().click();
+        await look('a file');
       });
     });
   }

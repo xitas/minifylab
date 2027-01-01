@@ -115,8 +115,8 @@ test('the page works from a file', async ({ page }) => {
   const { problems } = watch(page);
   await page.goto(pathToFileURL(path.join(__dirname, '..', '..', 'index.html')).href);
   for (const [text, code] of [['go( 1 );', 'go(1);'], ['.a { color: #ff0000 }', '.a{color:red}'], ['<p>a   b</p>', '<p>a b</p>']]) {
-    await page.getByLabel('Your code').fill(text);
-    await expect(page.getByLabel('Result')).toHaveValue(code);
+    await page.getByRole('textbox', { name: 'Your code' }).fill(text);
+    await expect(page.getByRole('textbox', { name: 'Minified code' })).toHaveValue(code);
   }
   // Chromium says so when it refuses the worker.
   expect(problems.filter((text) => !/worker/i.test(text))).toEqual([]);

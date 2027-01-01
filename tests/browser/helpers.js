@@ -17,7 +17,7 @@ async function checkPhone(page) {
       const { width, height } = node.getBoundingClientRect();
       if (Math.min(width, height) < 43.9) list.push(`${node.localName} “${node.textContent.slice(0, 20)}” is ${Math.round(width)} × ${Math.round(height)}`);
     }
-    for (const node of document.querySelectorAll('input:not([type="radio"], [type="checkbox"]), select, textarea')) if (parseFloat(getComputedStyle(node).fontSize) < 16) list.push('small field');
+    for (const node of document.querySelectorAll('input:not([type="radio"], [type="checkbox"]), select, textarea')) if (node.checkVisibility() && parseFloat(getComputedStyle(node).fontSize) < 16) list.push('small field');
     return list;
   });
   expect(problems).toEqual([]);
@@ -28,7 +28,8 @@ function watch(page) {
   const problems = [];
   const requests = [];
   page.on('pageerror', (error) => problems.push(error.message));
-  page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
+  // Safari says so about each part of the viewport that only others know.
+  page.on('console', (message) => message.type() === 'error' && !/^Viewport argument/.test(message.text()) && problems.push(message.text()));
   page.context().on('request', (request) => requests.push(request));
   return { problems, requests };
 }
