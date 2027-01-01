@@ -7,6 +7,7 @@ const Minify = (() => {
   const DEFAULTS = { level: 'safe', removeConsole: false, keepLicenses: true, sourceMap: false };
   const RUNNERS = {
     js: (vendor, text, options) => MinifyJs.run(vendor, text, options),
+    css: (vendor, text, options) => MinifyCss.run(vendor, text, options),
   };
   const ENDINGS = { js: 'js', css: 'css' };
 

@@ -7,8 +7,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { ROOT } = require('./helpers.js');
 
-const SCRIPTS = ['code-error', 'language', 'templates', 'vendor', 'measure', 'minify-js', 'minify'];
-const GLOBALS = ['CodeError', 'Language', 'Templates', 'Vendor', 'Measure', 'MinifyJs', 'Minify'];
+const SCRIPTS = ['code-error', 'language', 'templates', 'vendor', 'measure', 'minify-js', 'css-check', 'minify-css', 'minify'];
+const GLOBALS = ['CodeError', 'Language', 'Templates', 'Vendor', 'Measure', 'MinifyJs', 'CssCheck', 'MinifyCss', 'Minify'];
 
 function loadEngine(changes = {}) {
   const loaded = [];
