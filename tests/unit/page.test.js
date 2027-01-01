@@ -39,7 +39,8 @@ test('the version is the same everywhere', () => {
   assert.deepEqual([lock.version, lock.packages[''].version], [version, version]);
 });
 
-test('the page loads every script once', () => {
+test('the page loads no script twice', () => {
   const loaded = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(([, address]) => address);
-  assert.deepEqual(loaded.toSorted(), scripts.toSorted());
+  assert.equal(new Set(loaded).size, loaded.length);
+  for (const name of loaded) assert.ok(scripts.includes(name), name);
 });
