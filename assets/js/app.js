@@ -1,6 +1,6 @@
 'use strict';
 
-// The header of the page: the theme and the ⋯ menu.
+// The header of the page: the theme, the ⋯ menu and "About".
 const App = (() => {
   const PUBLIC_URL = 'https://xitas.github.io/minifylab/';
   const $ = (id) => document.getElementById(id);
@@ -89,6 +89,17 @@ const App = (() => {
       openMenu(holder, false);
       if (wasInMenu) button.focus();
     }
+  });
+
+  // ===== About =====
+
+  const about = $('about');
+  $('open-about').addEventListener('click', () => about.showModal());
+  about.addEventListener('click', (event) => {
+    // Next to the text is the dialog itself, and its padding is inside its box.
+    const { left, right, top, bottom } = about.getBoundingClientRect();
+    const isInside = event.clientX >= left && event.clientX <= right && event.clientY >= top && event.clientY <= bottom;
+    if (event.target === about && !isInside) about.close();
   });
 
   return { isFramed, toggleMenu };

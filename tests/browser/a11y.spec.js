@@ -41,7 +41,11 @@ for (const [size, options] of Object.entries(SIZES)) {
         await look('the empty page');
         await page.getByRole('button', { name: 'More actions' }).click();
         await look('the menu');
+        await page.getByRole('button', { name: 'About' }).click();
+        await expect(page.getByRole('dialog', { name: 'About MinifyLab' })).toBeVisible();
+        await look('about');
         await page.keyboard.press('Escape');
+        await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused();
         await show('Options');
         await look('the options');
         await page.getByLabel('Make a source map').check();

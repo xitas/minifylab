@@ -156,6 +156,9 @@ function renderCart() {
         const link = document.createElement('a');
         link.href = LINKS[tool];
         link.textContent = tool;
+        // In place of this page, it would take the code away.
+        link.target = '_blank';
+        link.rel = 'noopener';
         item.append(' ', link, '.');
       }
       return item;

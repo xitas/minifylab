@@ -24,8 +24,22 @@ test('the page has no inline handlers or styles', () => {
   assert.doesNotMatch(html, /\s(?:on[a-z]+|style)=/i);
 });
 
+const OUTSIDE = ['https://xitas.github.io/', 'https://xitas.github.io/json-prettify/', 'https://xitas.github.io/svgstudio/', 'https://github.com/xitas/minifylab', 'https://github.com/xitas/minifylab/blob/master/LICENSE'];
+
+test('links to other pages keep this one open', () => {
+  for (const address of [...OUTSIDE, 'assets/vendor/LICENSES.txt']) assert.ok(html.includes(`<a href="${address}" target="_blank" rel="noopener">`), address);
+});
+
+test('"About" names what is included, with its version and license', () => {
+  const list = html.match(/<dl id="about-minifiers"[^]*?<\/dl>/)[0];
+  const named = [...list.matchAll(/<dd>(\S+) ([\d.]+), (\S+)<\/dd>/g)].map(([, name, version, license]) => [name.toLowerCase(), version, license]);
+  const packages = JSON.parse(read('package-lock.json')).packages;
+  assert.deepEqual(named.map(([name]) => name), ['terser', 'cssnano', 'html-minifier-terser', 'parse5']);
+  for (const [name, version, license] of named) assert.deepEqual([packages[`node_modules/${name}`].version, packages[`node_modules/${name}`].license], [version, license], name);
+});
+
 test('the page only points to its own files', () => {
-  const addresses = [...html.matchAll(/\s(?:src|href)="([^"]*)"/g)].map(([, address]) => address).filter((address) => !['#main', './', 'https://xitas.github.io/minifylab/', 'https://xitas.github.io/json-prettify/', 'https://xitas.github.io/svgstudio/'].includes(address));
+  const addresses = [...html.matchAll(/\s(?:src|href)="([^"]*)"/g)].map(([, address]) => address).filter((address) => ![...OUTSIDE, '#main', './', 'https://xitas.github.io/minifylab/'].includes(address));
   assert.ok(addresses.length > 4);
   for (const address of addresses) {
     assert.match(address, /^assets\//);
@@ -37,7 +51,8 @@ test('the page only points to its own files', () => {
 test('the version is the same everywhere', () => {
   const { version } = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.deepEqual([lock.version, lock.packages[''].version], [version, version]);
+  const shown = html.match(/<span id="version">([^<]+)</)[1];
+  assert.deepEqual([lock.version, lock.packages[''].version, shown], [version, version, version]);
 });
 
 test('the page loads no script twice', () => {

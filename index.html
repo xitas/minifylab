@@ -54,6 +54,7 @@
                 <button type="button" data-theme-choice="dark" aria-pressed="false" aria-label="Dark theme" title="Dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
                 </div>
                 </div>
+            <button type="button" id="open-about" class="menu-item">About</button>
           </div>
         </div>
       </div>
@@ -174,7 +175,7 @@
           <label data-option="sourceMap"><input type="checkbox"><span>Make a source map<small>Shows your own code when you look for errors</small></span></label>
           <label data-option="addMin"><input type="checkbox"><span>Add .min to the names<small>In the ZIP. Links between files then need changing</small></span></label>
         </div>
-        <p class="note other-tools">JSON or SVG? Use <a href="https://xitas.github.io/json-prettify/">JSON Prettify</a> or <a href="https://xitas.github.io/svgstudio/">SVGStudio</a>.</p>
+        <p class="note other-tools">JSON or SVG? Use <a href="https://xitas.github.io/json-prettify/" target="_blank" rel="noopener">JSON Prettify</a> or <a href="https://xitas.github.io/svgstudio/" target="_blank" rel="noopener">SVGStudio</a>.</p>
       </section>
     </main>
 
@@ -203,6 +204,27 @@
       <button type="button" id="toast-undo" class="button">Undo</button>
       <button type="button" id="toast-close" class="icon-button" aria-label="Close this message">×</button>
     </div>
+    <dialog id="about" class="about" aria-labelledby="about-title">
+      <form method="dialog" class="about-head">
+        <h2 id="about-title">About MinifyLab</h2>
+        <button class="icon-button" aria-label="Close">×</button>
+      </form>
+      <p>Version <span id="version">0.1.0</span></p>
+      <p>Everything happens in your browser; nothing is uploaded.</p>
+      <p>Free for personal and other non-commercial use, under the <a href="https://github.com/xitas/minifylab/blob/master/LICENSE" target="_blank" rel="noopener">PolyForm Noncommercial License 1.0.0</a>.</p>
+      <ul class="about-links">
+        <li><a href="https://github.com/xitas/minifylab" target="_blank" rel="noopener">Code on GitHub</a></li>
+        <li><a href="https://xitas.github.io/" target="_blank" rel="noopener">More tools</a></li>
+      </ul>
+      <h3>Made with</h3>
+      <dl id="about-minifiers" class="about-minifiers">
+        <div><dt>JavaScript</dt><dd>Terser 5.51.4, BSD-2-Clause</dd></div>
+        <div><dt>CSS</dt><dd>cssnano 10.3.0, MIT</dd></div>
+        <div><dt>HTML</dt><dd>html-minifier-terser 8.0.0, MIT</dd></div>
+        <div><dt>HTML check</dt><dd>parse5 8.1.1, MIT</dd></div>
+      </dl>
+      <p><a href="assets/vendor/LICENSES.txt" target="_blank" rel="noopener">All licenses</a> of these and what they contain.</p>
+    </dialog>
     <p id="announce" class="sr-only" role="status"></p>
     <noscript><p class="notice">MinifyLab needs JavaScript. It sends nothing anywhere.</p></noscript>
   </div>
