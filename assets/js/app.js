@@ -45,23 +45,51 @@ const App = (() => {
   }
   showTheme();
 
-  function openMenu(isOpen) {
-    $('more-menu').hidden = !isOpen;
-    $('more').setAttribute('aria-expanded', String(isOpen));
+  // ===== Menus =====
+
+  // A holder has a button, and a list of more buttons that it shows.
+  const holders = [...document.querySelectorAll('[data-menu]')];
+  const partsOf = (holder) => ({ button: holder.querySelector('button'), menu: holder.querySelector('.menu') });
+  for (const [i, holder] of holders.entries()) {
+    const { button, menu } = partsOf(holder);
+    menu.id ||= `menu-${i}`;
+    button.setAttribute('aria-controls', menu.id);
+    button.setAttribute('aria-expanded', 'false');
   }
+
+  function openMenu(holder, isOpen) {
+    const { button, menu } = partsOf(holder);
+    if (menu.hidden !== isOpen) return;
+    menu.hidden = !isOpen;
+    button.setAttribute('aria-expanded', String(isOpen));
+  }
+  const toggleMenu = (holder) => openMenu(holder, partsOf(holder).menu.hidden);
+
   $('more').addEventListener('click', () => {
-    openMenu($('more-menu').hidden);
+    toggleMenu($('more').closest('[data-menu]'));
     $('more').focus(); // Safari doesn't focus a clicked button.
   });
   document.addEventListener('pointerdown', (event) => {
-    if (!$('more-holder').contains(event.target)) openMenu(false);
+    for (const holder of holders) if (!holder.contains(event.target)) openMenu(holder, false);
   });
+  document.addEventListener('click', (event) => {
+    const item = event.target.closest?.('button.menu-item');
+    if (!item) return;
+    const holder = item.closest('[data-menu]');
+    const hadFocus = holder.contains(document.activeElement);
+    openMenu(holder, false);
+    if (hadFocus) partsOf(holder).button.focus();
+  }, true);
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || event.isComposing || $('more-menu').hidden) return;
-    const wasInMenu = event.target === document.body || $('more-holder').contains(event.target);
-    openMenu(false);
-    if (wasInMenu) $('more').focus();
+    if (event.key !== 'Escape' || event.isComposing) return;
+    for (const holder of holders) {
+      const { button, menu } = partsOf(holder);
+      if (menu.hidden) continue;
+      const wasInMenu = event.target === document.body || holder.contains(event.target);
+      openMenu(holder, false);
+      if (wasInMenu) button.focus();
+    }
   });
 
-  return { isFramed };
+  return { isFramed, toggleMenu };
 })();

@@ -31,6 +31,12 @@ test('a result that is not smaller is not used', async () => {
   assert.equal((await Minify.run({ text: 'a{color:red}' })).isSmaller, false);
 });
 
+test('a result says whether it was checked', async () => {
+  for (const [language, text, isChecked] of [['js', 'go( 1 );', true], ['js', 'go(1);', true], ['css', 'a { top: 1px }', true], ['html', '<p>a   b</p>', true], ['js', ' ', false]]) {
+    assert.equal((await Minify.run({ text, language })).isChecked, isChecked, text);
+  }
+});
+
 test('the mark at the beginning of a file stays', async () => {
   for (const text of ['\uFEFFgo( 1 );', '\uFEFF.a { color: red }', '\uFEFF<p>a   b</p>']) {
     const { code, isSmaller } = await Minify.run({ text });

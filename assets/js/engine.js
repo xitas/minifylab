@@ -1,7 +1,7 @@
 'use strict';
 
 // Makes code smaller without stopping the page: in a worker, and on the page
-// itself where there is none, such as in Chromium for a page opened from a file.
+// itself where there is none.
 const Engine = (() => {
   // What the work needs, in this order. The worker reads this list too.
   const SCRIPTS = ['code-error', 'language', 'templates', 'vendor', 'measure', 'minify-js', 'css-check', 'minify-css', 'html-check', 'minify-html', 'minify'].map((name) => `${name}.js`);
@@ -11,7 +11,9 @@ const Engine = (() => {
 
   let worker = null;
   let isReady = false; // Whether the worker has loaded its scripts.
-  let hasWorker = typeof Worker === 'function';
+  // A worker from a file has no Content-Security-Policy on GitHub Pages, but one
+  // from a blob gets that of the page. What doesn't work is not tried again.
+  const ways = typeof Worker === 'function' ? ['blob', 'file'] : [];
   let current = null; // { job, resolve, timer }
   let loading = null;
 
@@ -39,8 +41,20 @@ const Engine = (() => {
 
   // ===== In a worker =====
 
+  function createWorker() {
+    if (ways[0] === 'file') return new Worker('assets/js/worker.js');
+    const base = JSON.stringify(new URL('assets/js/', document.baseURI).href);
+    const address = URL.createObjectURL(new Blob([`self.workerBase = ${base};\nimportScripts(self.workerBase + 'worker.js');`], { type: 'text/javascript' }));
+    try {
+      return new Worker(address);
+    } finally {
+      // The browser may still be reading it, so it goes a little later.
+      setTimeout(() => URL.revokeObjectURL(address), 60_000);
+    }
+  }
+
   function openWorker() {
-    worker = new Worker('assets/js/worker.js');
+    worker = createWorker();
     const mine = worker;
     worker.addEventListener('message', ({ data }) => {
       if (mine !== worker) return;
@@ -54,21 +68,22 @@ const Engine = (() => {
       closeWorker();
       if (!wasReady) {
         // It never started: some browsers say so only now.
-        hasWorker = false;
-        if (current) startOnPage(current);
+        ways.shift();
+        if (current) start(current);
       } else if (current) {
         finish(failure('The minifier stopped before it was done. The code may be too large for this browser.'));
       }
     });
   }
 
-  function startInWorker(task, seconds) {
+  function startInWorker(task) {
     if (!worker) openWorker();
     task.isInWorker = true;
+    clearTimeout(task.timer);
     task.timer = setTimeout(() => {
       closeWorker();
-      finish(failure(`This takes longer than ${seconds} seconds, so it was stopped. Try a smaller part, or the level Spaces.`));
-    }, seconds * 1000);
+      finish(failure(`This takes longer than ${task.seconds} seconds, so it was stopped. Try a smaller part, or the level Spaces.`));
+    }, task.seconds * 1000);
     worker.postMessage(task.job);
   }
 
@@ -94,7 +109,7 @@ const Engine = (() => {
       result = failure(`Here the work can’t be done in the background, and a text this long would stop the page. Up to ${MAX_ON_PAGE / 1000} KB are possible.`);
     } else {
       try {
-        loading ??= Promise.all(SCRIPTS.map(addScript));
+        loading ??= Promise.all(SCRIPTS.filter((name) => !document.querySelector(`script[src$="/${name}"]`)).map(addScript));
         await loading;
         await new Promise((resolve) => { setTimeout(resolve); }); // Lets the page show what it has.
         if (task !== current) return;
@@ -106,25 +121,29 @@ const Engine = (() => {
     if (task === current) finish(result);
   }
 
+  // In the first way that works.
+  function start(task) {
+    while (ways.length > 0) {
+      try {
+        startInWorker(task);
+        return;
+      } catch {
+        closeWorker();
+        ways.shift();
+      }
+    }
+    startOnPage(task);
+  }
+
   // Takes what Minify.run takes, and gives a promise of what it returns. A new
   // call stops the one that is running, whose promise then gives null.
   function run(job, { seconds = SECONDS } = {}) {
     stop();
     return new Promise((resolve) => {
-      const task = { job, resolve, timer: 0, isInWorker: false };
-      current = task;
-      if (hasWorker) {
-        try {
-          startInWorker(task, seconds);
-          return;
-        } catch {
-          closeWorker();
-          hasWorker = false;
-        }
-      }
-      startOnPage(task);
+      current = { job, resolve, seconds, timer: 0, isInWorker: false };
+      start(current);
     });
   }
 
-  return { SCRIPTS, MAX_ON_PAGE, run, stop, isInWorker: () => hasWorker };
+  return { SCRIPTS, MAX_ON_PAGE, run, stop, way: () => ways[0] ?? 'page' };
 })();

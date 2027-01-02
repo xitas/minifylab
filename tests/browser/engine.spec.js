@@ -32,14 +32,15 @@ test.beforeAll(async () => {
 // Browsers compress a little differently.
 const plain = (results) => results.map((result) => ({ ...result, gzip: result.gzip && result.gzip.after > 0 }));
 
-for (const place of ['worker', 'page']) {
-  test(`all cases give the same as in Node, in the ${place}`, async ({ page, baseURL }) => {
+for (const place of ['blob', 'page']) {
+  test(`all cases give the same as in Node, with the ${place}`, async ({ page, baseURL }) => {
     const { problems, requests } = watch(page);
     if (place === 'page') await page.addInitScript(() => delete window.Worker);
     await page.goto('./');
     expect(plain(await runAll(page, JOBS))).toEqual(plain(expected));
+    expect(await page.evaluate(() => Engine.way())).toBe(place);
     expect(problems).toEqual([]);
-    expect(requests.filter((request) => !request.url().startsWith(baseURL))).toEqual([]);
+    expect(requests.map((request) => request.url()).filter((address) => !address.replace('blob:', '').startsWith(new URL(baseURL).origin))).toEqual([]);
   });
 }
 
@@ -82,6 +83,19 @@ test('new code stops the running one, also one that takes too long', async ({ pa
   expect(results[3].code).toBe('go(1);');
 });
 
+test('without a blob, the worker file does the work', async ({ page }) => {
+  await page.addInitScript(() => {
+    const { Worker } = window;
+    window.Worker = function (address) {
+      if (address.startsWith('blob:')) throw new Error('refused');
+      return new Worker(address);
+    };
+  });
+  await page.goto('./');
+  expect((await runAll(page, [{ text: 'go( 1 );' }]))[0].code).toBe('go(1);');
+  expect(await page.evaluate(() => Engine.way())).toBe('file');
+});
+
 test('without a worker, long texts are refused and a new one still counts', async ({ page }) => {
   await page.route('**/worker.js', (route) => route.abort());
   await page.goto('./');
@@ -89,20 +103,20 @@ test('without a worker, long texts are refused and a new one still counts', asyn
     const long = await Engine.run({ text: 'go( 1 );'.repeat(50_000) });
     const first = Engine.run({ text: 'one( 1 );' });
     const second = Engine.run({ text: 'two( 2 );' });
-    return [long, await first, await second, Engine.isInWorker()];
+    return [long, await first, await second, Engine.way()];
   });
   expect(results[0].error.message).toContain('Up to 250 KB are possible');
   expect(results[1]).toBe(null);
   expect(results[2].code).toBe('two(2);');
-  expect(results[3]).toBe(false);
+  expect(results[3]).toBe('page');
 });
 
 test('the page works from a file', async ({ page }) => {
   const { problems } = watch(page);
   await page.goto(pathToFileURL(path.join(__dirname, '..', '..', 'index.html')).href);
   for (const [text, code] of [['go( 1 );', 'go(1);'], ['.a { color: #ff0000 }', '.a{color:red}'], ['<p>a   b</p>', '<p>a b</p>']]) {
-    await page.getByLabel('Your code').fill(text);
-    await expect(page.getByLabel('Result')).toHaveValue(code);
+    await page.getByRole('textbox', { name: 'Your code' }).fill(text);
+    await expect(page.getByRole('textbox', { name: 'Minified code' })).toHaveValue(code);
   }
   // Chromium says so when it refuses the worker.
   expect(problems.filter((text) => !/worker/i.test(text))).toEqual([]);

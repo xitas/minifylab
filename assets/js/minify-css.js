@@ -9,8 +9,12 @@ const MinifyCss = (() => {
   // properties together or away; the others only write them shorter.
   const WRITING = ['discardComments', 'normalizeWhitespace'];
   const VALUES = ['minifyGradients', 'reduceInitial', 'normalizeDisplayValues', 'reduceTransforms', 'colormin', 'normalizeTimingFunctions', 'calc', 'convertValues', 'orderedValues', 'minifySelectors', 'minifyParams', 'normalizeCharset', 'normalizeString', 'normalizeUnicode', 'minifyFontValues', 'normalizeUrl', 'normalizeRepeatStyle', 'normalizePositions'];
-  const REMOVING = ['discardOverridden', 'merge', 'discardEmpty', 'uniqueSelectors'];
-  const STEPS = [...WRITING, ...VALUES, ...REMOVING];
+  const REMOVING = ['discardOverridden', 'discardEmpty', 'uniqueSelectors'];
+  // Puts rules and properties together, and drops what a later value replaces. In
+  // width:100vh;width:100dvh the first one is for browsers that don't know the
+  // second, so this is only for Smallest.
+  const JOINING = 'merge';
+  const STEPS = [...WRITING, ...VALUES, ...REMOVING, JOINING];
 
   const PLAIN = [
     [/^Unclosed block/, 'This block is not closed: } is missing.'],
@@ -68,6 +72,20 @@ const MinifyCss = (() => {
     return names.slice(0, SHOWN).join(', ') + (rest > 0 ? ` and ${rest} more` : '');
   }
 
+  // Of a property that is there twice with the same value in one rule, the last
+  // one counts. In between may be a property that shares a part with it, so only
+  // neighbors with the same name are looked at: width:1px;width:1dvh;width:1px.
+  function dropRepeated(root) {
+    root.walkDecls((node) => {
+      for (let next = node.next(); next?.type === 'decl' && next.prop === node.prop; next = next.next()) {
+        if (next.value === node.value && Boolean(next.important) === Boolean(node.important) && !next.raws.value && !node.raws.value) {
+          node.remove();
+          return;
+        }
+      }
+    });
+  }
+
   function run(vendor, text, { level, keepLicenses, sourceMap, filename = 'input.css' }) {
     const { postcss, preset } = vendor;
     parse(vendor, text);
@@ -115,7 +133,8 @@ const MinifyCss = (() => {
         found.missing = CssCheck.missingIn(found.start, CssCheck.outline(root));
         if (!isSpaces) found.middle = CssCheck.content(root);
       }),
-      ...(isSpaces ? [] : only(REMOVING)),
+      ...(isSpaces ? [] : only(level === 'smallest' ? [...REMOVING, JOINING] : REMOVING)),
+      ...(level === 'safe' ? [look(dropRepeated)] : []),
     ];
     const result = postcss(plugins).process(text, {
       from: filename,

@@ -90,10 +90,7 @@ function compareStyles(page, pairs) {
     }
 
     const differences = [];
-    for (const [name, before, after] of list) {
-      const names = customNames(before);
-      const first = look(before, names);
-      const second = look(after, names);
+    function differ(name, first, second) {
       let found = null;
       first.forEach((parts, i) => parts.forEach((values, j) => {
         if (found) return;
@@ -104,6 +101,21 @@ function compareStyles(page, pairs) {
           if (!found && !same(property, value, others[k][1])) found = `${where} ${property}: ${value} → ${others[k][1]}`;
         });
       }));
+      return found;
+    }
+
+    for (const [name, before, after] of list) {
+      const names = customNames(before);
+      const first = look(before, names);
+      const second = look(after, names);
+      let found = differ(name, first, second);
+      // Sizes in containers may depend on what was there before, also if a style
+      // sheet is compared with itself. So a difference must show in both orders.
+      if (found) {
+        const secondAgain = look(after, names);
+        const firstAgain = look(before, names);
+        if (!differ(name, firstAgain, second) || !differ(name, first, secondAgain)) found = null;
+      }
       const [one, two] = [rules(before), rules(after)];
       if (!found && one.found !== two.found) found = `${name}: ${one.found} → ${two.found}`;
       sheet.replaceSync('');

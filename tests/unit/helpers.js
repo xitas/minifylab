@@ -9,6 +9,12 @@ const ROOT = path.join(__dirname, '..', '..');
 const FILES = {
   Settings: 'settings.js',
   Theme: 'theme.js',
+  Sizes: 'sizes.js',
+  Names: 'names.js',
+  Output: 'output.js',
+  Zip: 'zip.js',
+  Intake: 'intake.js',
+  Queue: 'queue.js',
 };
 
 // Runs page scripts together, the way <script> tags share globals, and returns

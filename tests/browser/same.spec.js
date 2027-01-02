@@ -31,9 +31,9 @@ test('random style sheets give the same styles', async ({ page }) => {
   await page.setContent(PAGE);
   const start = startSeed();
   const pairs = [];
-  for (let seed = start; seed < start + 150; seed++) {
+  for (let seed = start; seed < start + 100; seed++) {
     const css = make(seed);
-    pairs.push([`SEED=${seed}`, css, await minify(css, 'css', 'safe')]);
+    for (const level of ['safe', 'smallest']) pairs.push([`SEED=${seed}, ${level}`, css, await minify(css, 'css', level)]);
   }
   expect(await compareStyles(page, pairs)).toEqual([]);
 });

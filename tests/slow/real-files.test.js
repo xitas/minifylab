@@ -84,7 +84,7 @@ for (const browserType of [chromium, firefox]) {
     await page.setContent(`<!DOCTYPE html><body>${body}`);
     const pairs = [];
     for (const [name, css] of [['Bootstrap', bootstrap], ['reveal.js', read('reveal.js/dist/reveal.css')]]) {
-      for (const level of ['spaces', 'safe']) {
+      for (const level of Minify.LEVELS) {
         const { code, warnings } = await minify(css, 'css', level);
         assert.deepEqual([...warnings], []);
         pairs.push([`${name}, ${level}`, css, code]);

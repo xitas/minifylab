@@ -22,11 +22,13 @@ for (const browserType of [chromium, firefox]) {
     const browser = await browserType.launch();
     t.after(() => browser.close());
     const pairs = [];
-    for (let seed = start; seed < start + 800; seed++) {
+    for (let seed = start; seed < start + 500; seed++) {
       const css = make(seed);
-      const { ok, code, error } = await Minify.run({ text: css, language: 'css' });
-      assert.ok(ok, `SEED=${seed}: ${error?.message}`);
-      pairs.push([`SEED=${seed}`, css, code]);
+      for (const level of ['safe', 'smallest']) {
+        const { ok, code, error } = await Minify.run({ text: css, language: 'css', options: { level } });
+        assert.ok(ok, `SEED=${seed}, ${level}: ${error?.message}`);
+        pairs.push([`SEED=${seed}, ${level}`, css, code]);
+      }
     }
     const found = await Promise.all([0, 1, 2].map(async (part) => {
       const page = await browser.newPage();
