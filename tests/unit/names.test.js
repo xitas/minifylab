@@ -23,6 +23,12 @@ test('results get .min, once', () => {
   for (const name of ['a.ts', 'js', 'a.json', 'a.js.map', 'a.xhtml']) assert.ok(!Names.isAccepted(name), name);
 });
 
+test('files are sorted by folder, then by name, and numbers count', () => {
+  const sorted = ['file2.js', 'file10.js', 'Z.js', 'a/b.js', 'a/c.js', 'a/b/a.js', 'a-b/a.js', 'part2/x.js', 'part10/a.js'];
+  assert.deepEqual(sorted.toReversed().sort(Names.compare), sorted);
+  assert.ok(Names.compare('a\\x.js', 'a/y.js') < 0);
+});
+
 test('no name leads out of the folder', () => {
   for (const [path, name] of [
     ['../../etc/a.js', 'etc/a.js'], ['/a.js', 'a.js'], ['//server/a.js', 'server/a.js'], ['C:\\x\\a.js', 'x/a.js'], ['C:a.js', 'C_a.js'], ['a/./b/../c.js', 'a/b/c.js'], ['..\\..\\a.js', 'a.js'], ['a/ .. /b.js', 'a/b.js'], ['...', 'file'], ['', 'file'], ['a\0b\n.js', 'a_b_.js'],

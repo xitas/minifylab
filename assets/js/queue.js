@@ -74,12 +74,14 @@ class Queue {
     this.next();
   }
 
-  // Counts only files that worked.
+  // The sizes are only of files that worked. `unchanged` counts all that stay as
+  // they are, whatever the reason.
   static total(items) {
     const sizes = { before: 0, after: 0 };
-    const counts = { done: 0, failed: 0, kept: 0, open: 0 };
+    const counts = { done: 0, failed: 0, kept: 0, open: 0, unchanged: 0 };
     for (const { status, result } of items) {
-      counts[status in counts ? status : 'open']++;
+      counts[['done', 'failed', 'kept'].includes(status) ? status : 'open']++;
+      if (['failed', 'kept'].includes(status) || (status === 'done' && !result.isSmaller)) counts.unchanged++;
       if (status !== 'done') continue;
       sizes.before += result.sizes.before;
       sizes.after += result.sizes.after;

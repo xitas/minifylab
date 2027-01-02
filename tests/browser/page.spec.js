@@ -71,6 +71,7 @@ test('one piece of code: typing, options, download and undo', async ({ page, bas
 
   await page.getByLabel('Make a source map').check();
   await expect(result).toHaveValue(/sourceMappingURL=code\.min\.js\.map$/);
+  await expect(page.getByText('Sizes without the source map line.')).toHaveCount(1);
   await button('Download').click();
   const code = await download(page, button('Code: code.min.js'));
   await button('Download').click();
@@ -217,7 +218,10 @@ test('several files, one of them broken', async ({ page }) => {
   await expect(row('broken.js')).toContainText('Line 2, column 7:');
   await expect(row('lib.min.js')).toContainText('Already minified');
   await expect(row('latin.css')).toContainText('Not UTF-8');
-  await expect(page.locator('#total-note')).toHaveText('2 files go in unchanged.');
+  // One number for all that stay, and the reason in each row.
+  await expect(page.locator('#files-unchanged')).toHaveText('3 stay unchanged');
+  await expect(page.locator('#total-note')).toHaveText('3 files go into the ZIP unchanged.');
+  await expect(page.locator('.row-name')).toHaveText(['app.js', 'broken.js', 'latin.css', 'lib.min.js', 'site.css']);
   await expect(page.locator('#total-sizes')).toHaveText('75 → 42 bytes in all');
   await expect(status).toHaveText(/^All files are done\./);
   // What was changed in the first layout is still there.
@@ -228,7 +232,6 @@ test('several files, one of them broken', async ({ page }) => {
   await choose('Minified');
 
   await row('app.js').focus();
-  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await expect(row('broken.js')).toBeFocused();
   await page.keyboard.press('Enter');
@@ -241,6 +244,22 @@ test('several files, one of them broken', async ({ page }) => {
   await expect(page.locator('#names-warning')).toBeVisible();
   // Nothing uses the function, so nothing of it is left.
   await expect(row('app.js')).toContainText('−100%');
+});
+
+test('the first file that can be shown is selected, and an empty one says so', async ({ page }) => {
+  await page.goto('./');
+  const { row } = ui(page);
+  await open(page, [file('b10.js', 'go( 1 );'), file('b2.js', ''), file('a.css', Buffer.from('ä', 'latin1'))]);
+  await expect(page.locator('.row-name')).toHaveText(['a.css', 'b2.js', 'b10.js']);
+  await expect(row('b2.js')).toHaveAttribute('aria-current', 'true');
+  await expect(row('b2.js')).toContainText('Empty0 bytes');
+  await expect(row('b2.js').locator('.bar')).toBeHidden();
+  await expect(page.locator('#notes')).toHaveText('This file is empty.');
+  await expect(page.locator('#files-unchanged')).toHaveText('2 stay unchanged');
+  await page.reload();
+  await open(page, file('b2.js', ''));
+  await expect(page.locator('#summary-title')).toHaveText('Empty');
+  await expect(page.locator('#summary-bar')).toHaveCSS('width', '0px');
 });
 
 test('of a long file the beginning is shown, and everything is used', async ({ page }) => {
@@ -286,7 +305,7 @@ test('a dropped folder becomes a ZIP', async ({ page }) => {
   await page.getByLabel('Make a source map').check();
   const button = page.getByRole('button', { name: 'Download all (.zip)' });
   await expect(button).toHaveAttribute('aria-disabled', 'false', { timeout: 15_000 });
-  await expect(page.locator('#total-note')).toHaveText('1 file goes in unchanged.');
+  await expect(page.locator('#total-note')).toHaveText(/^1 file goes into the ZIP unchanged\. Sizes without the source map line\.$/);
   const { name, bytes } = await download(page, button);
   expect(name).toBe('site-minified.zip');
   const zip = await JSZip.loadAsync(bytes, { checkCRC32: true });

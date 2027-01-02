@@ -43,6 +43,7 @@ const FileList = (() => {
   // What a row says: [state, detail].
   function wordsOf(item) {
     const { status, result, isOld, bytes, isText } = item;
+    if (bytes.length === 0) return ['Empty', Sizes.format(0)];
     if (!isText) return ['Not UTF-8', 'Stays as it is'];
     if (status === 'kept') return ['Already minified', Sizes.format(bytes.length)];
     if (status === 'failed') {
@@ -61,8 +62,8 @@ const FileList = (() => {
     row.state.textContent = state;
     row.detail.textContent = detail;
     const { result } = item;
-    row.bar.hidden = !result?.ok;
-    if (result?.ok) row.fill.style.width = `${result.sizes.before > 0 ? (result.sizes.after / result.sizes.before) * 100 : 100}%`;
+    row.bar.hidden = !result?.ok || result.sizes.before === 0;
+    if (!row.bar.hidden) row.fill.style.width = `${(result.sizes.after / result.sizes.before) * 100}%`;
     row.button.classList.toggle('is-old', item.isOld);
     row.button.classList.toggle('is-quiet', item.status !== 'done');
   }

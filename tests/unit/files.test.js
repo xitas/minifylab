@@ -78,7 +78,7 @@ test('dropped folders are read to the end', async () => {
 
 // ===== The queue =====
 
-const good = { ok: true, sizes: { before: 10, after: 4 } };
+const good = { ok: true, isSmaller: true, sizes: { before: 10, after: 4 } };
 const bad = { ok: false, error: { message: 'x' } };
 
 // A queue whose work ends when the test says so.
@@ -109,7 +109,9 @@ test('one file after the other, the selected one first, and a bad one stops noth
   await end(good);
   assert.equal(states(), 'failed kept failed done');
   assert.deepEqual(started.map(({ name }) => name), ['b', 'a', 'c']);
-  assert.deepEqual(Queue.total(items), { sizes: { before: 10, after: 4 }, counts: { done: 1, failed: 2, kept: 1, open: 0 } });
+  assert.deepEqual(Queue.total(items), { sizes: { before: 10, after: 4 }, counts: { done: 1, failed: 2, kept: 1, open: 0, unchanged: 3 } });
+  const same = { status: 'done', result: { ok: true, isSmaller: false, sizes: { before: 5, after: 5 } } };
+  assert.equal(Queue.total([...items, same]).counts.unchanged, 4);
 });
 
 test('new options start again, and an older result never counts', async () => {

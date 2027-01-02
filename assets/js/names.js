@@ -11,6 +11,17 @@ const Names = (() => {
   const isAccepted = (name) => ACCEPTED.test(name);
   const isMinified = (name) => /\.min\.(?:js|css)$/i.test(name);
 
+  // For sorting: by folder, then by name, with file2 before file10.
+  const collator = new Intl.Collator('en', { numeric: true });
+  function compare(a, b) {
+    const [foldersA, foldersB] = [a, b].map((path) => path.split(/[\\/]/).slice(0, -1));
+    for (let i = 0; i < Math.min(foldersA.length, foldersB.length); i++) {
+      const order = collator.compare(foldersA[i], foldersB[i]);
+      if (order !== 0) return order;
+    }
+    return foldersA.length - foldersB.length || collator.compare(baseOf(a), baseOf(b));
+  }
+
   // What pasted code is called.
   const pasted = (language) => `code.${ENDINGS[language]}`;
 
@@ -47,5 +58,5 @@ const Names = (() => {
     };
   }
 
-  return { baseOf, folderOf, isAccepted, isMinified, pasted, addMin, clean, makeUnique };
+  return { baseOf, folderOf, compare, isAccepted, isMinified, pasted, addMin, clean, makeUnique };
 })();

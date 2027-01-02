@@ -303,7 +303,8 @@ function renderCart() {
       startDoc();
       return;
     }
-    state = { mode: 'files', doc: makeDoc(), files, selected: files.includes(selected) ? selected : files[0] };
+    const first = files.find(({ isText }) => isText) ?? files[0];
+    state = { mode: 'files', doc: makeDoc(), files, selected: files.includes(selected) ? selected : first };
     for (const item of files) if (item.status === 'working' && item !== queue.running) item.status = 'waiting';
     queue.select(state.selected);
     FileList.show(files);
@@ -372,7 +373,7 @@ function renderCart() {
     if (state.doc !== doc || state.files !== files) return; // Something else was opened.
     const added = taken.map(makeItem);
     const sentences = Intake.describe(left);
-    const all = [...present, ...added];
+    const all = [...present, ...added].sort((a, b) => Names.compare(a.path, b.path));
     if (all.length === 1 && added.length === 1 && !added[0].isText) {
       showNotice([...sentences, { text: `${Names.baseOf(added[0].path)} is not in UTF-8, so it was not opened. Save it as UTF-8 first.` }]);
       return;
@@ -384,7 +385,7 @@ function renderCart() {
     }
     hideToast();
     const back = mode === 'one' && !doc.path && doc.text !== '' ? snapshot() : null;
-    keepFocus(() => setFiles(all, state.selected ?? added[0]));
+    keepFocus(() => setFiles(all, state.selected));
     if (back) showToast('Your code was replaced.', back);
     else say(all.length === 1 ? `${Names.baseOf(all[0].path)} is open.` : `${all.length} files are open.`);
   }
@@ -417,7 +418,7 @@ function renderCart() {
   function show() {
     const { mode, doc } = state;
     app.dataset.mode = mode;
-    app.toggleAttribute('data-empty', mode === 'one' && doc.status === 'empty');
+    app.toggleAttribute('data-empty', mode === 'one' && doc.status === 'empty' && !doc.path);
     $('files').hidden = mode !== 'files';
     $('summary').hidden = mode === 'files';
     $('source').hidden = mode === 'files';
@@ -438,15 +439,15 @@ function renderCart() {
   }
 
   function showSummary() {
-    const { status, result, isOld, isSlow, text } = state.doc;
+    const { status, result, isOld, isSlow, text, path } = state.doc;
     const sizes = result?.ok ? result.sizes : null;
-    const titles = { ask: 'Which language is it?', failed: 'Can’t be minified' };
+    const titles = { ask: 'Which language is it?', failed: 'Can’t be minified', ...(path && { empty: 'Empty' }) };
     $('summary-title').textContent = titles[status] ?? (sizes ? Sizes.smaller(sizes) : 'Make code smaller');
-    $('summary-sizes').textContent = sizes ? (result.isSmaller ? Sizes.change(sizes) : Sizes.format(sizes.before)) : status === 'failed' ? Sizes.format(encoder.encode(text).length) : '';
+    $('summary-sizes').textContent = sizes ? (result.isSmaller ? Sizes.change(sizes) : Sizes.format(sizes.before)) : status === 'failed' || (path && status === 'empty') ? Sizes.format(encoder.encode(text).length) : '';
     const gzip = result?.ok && result.isSmaller ? result.gzip : null;
     $('gzip-long').textContent = gzip ? `With gzip: ${Sizes.change(gzip)}${gzip.after < gzip.before ? `, ${Sizes.smaller(gzip).toLowerCase()}` : ''}` : '';
     $('gzip-short').textContent = gzip ? `with gzip ${Sizes.format(gzip.after)}` : '';
-    $('summary-bar').style.width = sizes ? `${sizes.before > 0 ? (sizes.after / sizes.before) * 100 : 100}%` : '0';
+    $('summary-bar').style.width = sizes ? `${(sizes.after / sizes.before) * 100}%` : '0';
     $('summary').classList.toggle('is-old', isOld);
     keepFocus(() => { $('working').hidden = !isSlow && status !== 'stopped'; }, input);
     $('working-text').textContent = status === 'stopped' ? 'Stopped' : 'Working…';
@@ -466,7 +467,10 @@ function renderCart() {
     const { status, result, isOld, name, isOriginal } = current();
     const notes = [];
     let text = null;
-    if (isFiles && !state.selected.isText) notes.push({ text: 'This file is not in UTF-8, so it can’t be shown or changed. It goes into the ZIP as it is.' });
+    if (isFiles && state.selected.bytes.length === 0) {
+      text = '';
+      notes.push({ text: 'This file is empty.' });
+    } else if (isFiles && !state.selected.isText) notes.push({ text: 'This file is not in UTF-8, so it can’t be shown or changed. It goes into the ZIP as it is.' });
     else if (isFiles && (isOriginal || status === 'kept')) {
       text = Intake.decode(state.selected.bytes);
       if (!isOriginal) notes.push({ text: 'This file is already minified, so it stays as it is.' });
@@ -516,16 +520,15 @@ function renderCart() {
   function showTotal() {
     const { files } = state;
     const { sizes, counts } = Queue.total(files);
-    const notText = files.filter(({ isText }) => !isText).length;
     const isDone = counts.open === 0;
     $('files-count').textContent = `${files.length} files`;
-    $('files-failed').textContent = counts.failed > 0 ? `${counts.failed} can’t be minified` : '';
+    const unchanged = isDone ? counts.unchanged : 0;
+    $('files-unchanged').textContent = unchanged > 0 ? `${unchanged} ${unchanged === 1 ? 'stays' : 'stay'} unchanged` : '';
     $('names-warning').hidden = !(Options.values.level === 'smallest' && files.filter(({ language }) => language === 'js').length > 0);
-    $('total-title').textContent = !isDone ? `Working… ${files.length - counts.open} of ${files.length}` : counts.done > 0 ? Sizes.smaller(sizes) : 'Nothing to make smaller';
-    $('total-sizes').textContent = counts.done > 0 ? `${Sizes.change(sizes)} in all` : '';
+    $('total-title').textContent = !isDone ? `Working… ${files.length - counts.open} of ${files.length}` : sizes.before > 0 ? Sizes.smaller(sizes) : 'Nothing to make smaller';
+    $('total-sizes').textContent = sizes.before > 0 ? `${Sizes.change(sizes)} in all` : '';
     const sentences = [];
-    const unchanged = counts.failed + notText;
-    if (isDone && unchanged > 0) sentences.push(`${unchanged} ${unchanged === 1 ? 'file goes' : 'files go'} in unchanged.`);
+    if (unchanged > 0) sentences.push(`${unchanged} ${unchanged === 1 ? 'file goes' : 'files go'} into the ZIP unchanged.`);
     if (isDone) {
       const { renamed } = zipNames();
       if (renamed > 0) sentences.push(`${renamed} ${renamed === 1 ? 'file gets' : 'files get'} a new name in the ZIP, because another one has the same.`);
@@ -536,7 +539,7 @@ function renderCart() {
       setOff(button, !isDone || zipping);
       button.textContent = zipping ? 'Making the ZIP…' : 'Download all (.zip)';
     }
-    if (isDone) sayResult(`All files are done. ${$('total-title').textContent}. ${$('files-failed').textContent}`);
+    if (isDone) sayResult(`All files are done. ${$('total-title').textContent}. ${unchanged > 0 ? `${$('files-unchanged').textContent}.` : ''}`);
   }
 
   // Only the names count here, so the contents stay out.
