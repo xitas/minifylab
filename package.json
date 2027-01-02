@@ -1,6 +1,6 @@
 {
   "name": "minifylab",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Makes JavaScript, CSS and HTML smaller, entirely in the browser",
   "license": "PolyForm-Noncommercial-1.0.0",

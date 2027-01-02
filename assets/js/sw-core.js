@@ -4,8 +4,8 @@
 // page here, so it is tested in Node.
 const SwCore = (() => {
   // Written by tools/sw-version.js: do not edit by hand.
-  const VERSION = '0.1.0';
-  const BUILD = 'e69633825139';
+  const VERSION = '1.0.0';
+  const BUILD = 'c5e8295fb67a';
   const FILES = {
     'assets/css/style.css': 'sha256-5fyDa6Etqn3dljj08sH/D45cZvbgZRiZPFrbUYnCU40=',
     'assets/css/tokens.css': 'sha256-IGgw618o+GJhNOyY781hl/U2OSawO5ZwVcA86PkJ5Rk=',
@@ -45,7 +45,7 @@ const SwCore = (() => {
     'assets/vendor/cssnano.js': 'sha256-Rof+A45YfalPlhyCyPigTM16hWVexLyd8IXK7Jehjtg=',
     'assets/vendor/html-minifier.js': 'sha256-i5bJN3BCeQNlX8mVAvcsW547DP3iuEEtG9p+m4/ZMOE=',
     'assets/vendor/terser.js': 'sha256-37rNgyJfv40+PP86ZWf3b8RfxEtmN9FOF21Bcgch+JA=',
-    'index.html': 'sha256-Mi6QpBadnJY6ZqI7e7lHAB00yGplhs8qwaj9am+Lh6Y=',
+    'index.html': 'sha256-84CIAWuIJku/Sf0qdghA///mCc3yyv9iD6gJgddPjCw=',
     'manifest.webmanifest': 'sha256-02FZPHmyPqVipiy5hNExxo3dhmmIjwv74aDufHfIe3U=',
   };
   // End of what tools/sw-version.js writes.
