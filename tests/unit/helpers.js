@@ -15,6 +15,7 @@ const FILES = {
   Zip: 'zip.js',
   Intake: 'intake.js',
   Queue: 'queue.js',
+  SwCore: 'sw-core.js',
 };
 
 // Runs page scripts together, the way <script> tags share globals, and returns

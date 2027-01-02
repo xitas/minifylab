@@ -457,6 +457,7 @@ function renderCart() {
     else showSummary();
     showOutput();
     showTabs();
+    Pwa.setCode(mode === 'files' || doc.text !== '');
   }
 
   function showSummary() {
@@ -896,10 +897,14 @@ function renderCart() {
   });
   window.addEventListener('resize', () => keepFocus(fitNotice));
   // On tablets the files and the code are as high as the rest of the screen.
-  new ResizeObserver(() => app.style.setProperty('--notice', `${$('notice').offsetHeight}px`)).observe($('notice'));
+  const bars = [$('update'), $('notice')];
+  const measure = new ResizeObserver(() => app.style.setProperty('--notice', `${bars.reduce((sum, bar) => sum + bar.offsetHeight, 0)}px`));
+  for (const bar of bars) measure.observe(bar);
   $('notice-close').addEventListener('click', () => keepFocus(() => { $('notice').hidden = true; }));
   $('toast-close').addEventListener('click', hideToast);
   $('toast-undo').addEventListener('click', () => undo?.());
+
+  Pwa.start({ onUpdate: say, hide: (node) => keepFocus(() => { node.hidden = true; }) });
 
   // Some browsers bring back what was typed before.
   if (input.value !== '') state.doc.text = input.value;

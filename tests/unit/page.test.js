@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { ROOT } = require('./helpers.js');
+const { ROOT, loadScripts } = require('./helpers.js');
 
 const read = (name) => fs.readFileSync(path.join(ROOT, name), 'utf8');
 const html = read('index.html');
@@ -52,15 +52,16 @@ test('the version is the same everywhere', () => {
   const { version } = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
   const shown = html.match(/<span id="version">([^<]+)</)[1];
-  assert.deepEqual([lock.version, lock.packages[''].version, shown], [version, version, version]);
+  const { SwCore } = loadScripts(['SwCore']);
+  assert.deepEqual([lock.version, lock.packages[''].version, shown, SwCore.VERSION], Array(4).fill(version), 'run: node tools/sw-version.js');
 });
 
 test('the page loads no script twice', () => {
   const loaded = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(([, address]) => address);
   assert.equal(new Set(loaded).size, loaded.length);
   for (const name of loaded) assert.ok(scripts.includes(name), name);
-  // The others are for the worker, or for the page if there is none.
+  // The others are for the workers, or for the page if there are none.
   const engine = vm.runInNewContext(`${read('assets/js/engine.js')}; Engine.SCRIPTS`);
-  const others = [...engine, 'worker.js'].map((name) => `assets/js/${name}`);
+  const others = [...engine, 'worker.js', 'sw-core.js'].map((name) => `assets/js/${name}`);
   assert.deepEqual([...new Set([...loaded, ...others])].toSorted(), scripts.toSorted());
 });

@@ -54,6 +54,7 @@
                 <button type="button" data-theme-choice="dark" aria-pressed="false" aria-label="Dark theme" title="Dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
                 </div>
                 </div>
+            <button type="button" id="install" class="menu-item" hidden>Install app</button>
             <button type="button" id="open-about" class="menu-item">About</button>
           </div>
         </div>
@@ -62,6 +63,13 @@
       <input type="file" id="folder-field" webkitdirectory hidden>
     </header>
 
+    <div id="update" class="notice" role="region" aria-label="New version" hidden>
+      <div class="notice-text notice-line">
+        <span id="update-text"></span>
+        <button type="button" id="update-reload" class="button">Reload</button>
+      </div>
+      <button type="button" id="update-close" class="icon-button" aria-label="Later">×</button>
+    </div>
     <div id="notice" class="notice" role="region" aria-label="Files that were left out" hidden>
       <div class="notice-text">
         <p id="notice-line" class="notice-line" hidden><span id="notice-summary"></span> <button type="button" id="notice-details" class="link-button" aria-expanded="false" aria-controls="notice-list">Details</button></p>
@@ -240,6 +248,7 @@
   <script src="assets/js/language.js"></script>
   <script src="assets/js/options.js"></script>
   <script src="assets/js/file-list.js"></script>
+  <script src="assets/js/pwa.js"></script>
   <script src="assets/js/screen.js"></script>
 </body>
 </html>
