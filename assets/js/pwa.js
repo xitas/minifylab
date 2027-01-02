@@ -5,7 +5,7 @@
 const Pwa = (() => {
   const LOCAL = ['localhost', '127.0.0.1', '[::1]'];
   const READY = 'A new version is ready.';
-  const LOST = 'The code on this page will be lost when you reload.';
+  const LOST = 'Reloading loses your code.';
   const OTHERS = 'MinifyLab is open in another tab too. Close that one first.';
   const $ = (id) => document.getElementById(id);
 

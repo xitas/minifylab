@@ -5,9 +5,9 @@
 const SwCore = (() => {
   // Written by tools/sw-version.js: do not edit by hand.
   const VERSION = '1.0.0';
-  const BUILD = 'c5e8295fb67a';
+  const BUILD = 'e6be48953b33';
   const FILES = {
-    'assets/css/style.css': 'sha256-5fyDa6Etqn3dljj08sH/D45cZvbgZRiZPFrbUYnCU40=',
+    'assets/css/style.css': 'sha256-hTzSA4Y5WU0E5emyROv8J00elfvu/iOnGP2cBBP5p+A=',
     'assets/css/tokens.css': 'sha256-IGgw618o+GJhNOyY781hl/U2OSawO5ZwVcA86PkJ5Rk=',
     'assets/icons/apple-touch-icon.png': 'sha256-YlZdh/nYGo2PoD2jB6NTA+a4duKDNjNA+VIzW9KRZQg=',
     'assets/icons/favicon-32.png': 'sha256-vRdZPViNeTjTzhM66QWkqDMuoQYzCKQgPWXjr/aUq5c=',
@@ -31,7 +31,7 @@ const SwCore = (() => {
     'assets/js/names.js': 'sha256-pMhtCYLBb2+BI/itOAQCNIakak4t5K29XPcq1deEh0o=',
     'assets/js/options.js': 'sha256-JEiAa1inmi0bUd1Bbe6oHXNjfmEqTzc7MVk9Nd0xCMs=',
     'assets/js/output.js': 'sha256-gMqN0v02UBXTeFs64fnkYG6oijBTW2DpsRr/n+uAFZI=',
-    'assets/js/pwa.js': 'sha256-pjL6OOyXAjyk8KBp0OC50fIvdmbn32EzHLOcFaU8g2s=',
+    'assets/js/pwa.js': 'sha256-zxMDN/7uf3wQFnEtLRtlf4CRERGqOKvv/z8D1rcdzaY=',
     'assets/js/queue.js': 'sha256-Kw/im37y3WonjHTP/fT20RuFsHpkh8G2dKjJJBcO5kI=',
     'assets/js/screen.js': 'sha256-sjSVuEd6GR8nbqu130pzSWZGGsyn2CdH4TwhFLldrT4=',
     'assets/js/settings.js': 'sha256-2B8Q+bC5Prb8jmzqS/10VWnMZu8vFrEeKejPvEuScso=',
@@ -45,7 +45,7 @@ const SwCore = (() => {
     'assets/vendor/cssnano.js': 'sha256-Rof+A45YfalPlhyCyPigTM16hWVexLyd8IXK7Jehjtg=',
     'assets/vendor/html-minifier.js': 'sha256-i5bJN3BCeQNlX8mVAvcsW547DP3iuEEtG9p+m4/ZMOE=',
     'assets/vendor/terser.js': 'sha256-37rNgyJfv40+PP86ZWf3b8RfxEtmN9FOF21Bcgch+JA=',
-    'index.html': 'sha256-84CIAWuIJku/Sf0qdghA///mCc3yyv9iD6gJgddPjCw=',
+    'index.html': 'sha256-59InCn4ppSIXyk0nVdohU8c4yxzdZJWRa/lkStkWRf8=',
     'manifest.webmanifest': 'sha256-02FZPHmyPqVipiy5hNExxo3dhmmIjwv74aDufHfIe3U=',
   };
   // End of what tools/sw-version.js writes.

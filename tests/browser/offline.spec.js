@@ -140,13 +140,13 @@ test('works offline after one visit, and a new version waits for Reload', async 
 
     await test.step('a new version waits, and is never mixed with the old one', async () => {
       await expect(bar).toContainText('A new version is ready.');
-      await expect(bar).not.toContainText('lost');
+      await expect(bar).not.toContainText('loses');
       await page.reload();
       await expect(bar).toBeVisible();
       expect(await page.evaluate(() => window.isNew)).toBeUndefined();
       await input(page).fill('work( 1 );');
       await expect(result(page)).toHaveValue('work(1);');
-      await expect(bar).toContainText('The code on this page will be lost when you reload.');
+      await expect(bar).toContainText('Reloading loses your code.');
 
       // Another tab still loads its files from the old version.
       const other = await context.newPage();
@@ -206,12 +206,17 @@ test('offers to install, and the bar fits a phone', async ({ page }) => {
   await page.keyboard.press('Escape');
 
   await input(page).fill('go( 1 );');
-  await page.locator('#update').evaluate((bar) => { bar.hidden = false; });
+  await page.evaluate(() => {
+    document.getElementById('update-text').textContent = 'A new version is ready. Reloading loses your code.';
+    document.getElementById('update').hidden = false;
+  });
   for (const size of PHONES) {
     await page.setViewportSize(size);
     await checkPhone(page);
     await expect(button(page, 'Reload')).toBeInViewport({ ratio: 1 });
-    expect((await input(page).boundingBox()).height).toBeGreaterThan(50);
+    const [field, bottom] = await Promise.all([input(page).boundingBox(), page.locator('#bottom').boundingBox()]);
+    expect(field.height).toBeGreaterThan(50);
+    expect(field.y + field.height).toBeLessThanOrEqual(bottom.y);
   }
 });
 
