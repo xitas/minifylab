@@ -246,6 +246,38 @@ test('several files, one of them broken', async ({ page }) => {
   await expect(row('app.js')).toContainText('−100%');
 });
 
+test('what was left out is one line, and the ZIP stays in sight', async ({ page }) => {
+  await page.goto('./');
+  const { button } = ui(page);
+  const notice = page.locator('#notice');
+  const many = Array.from({ length: 30 }, (_, i) => file(`part${i}.js`, 'go( 1 );'));
+  await open(page, [...many, ...['a.json', 'b.svg', 'c.png', 'd.txt'].map((name) => file(name, 'x'))]);
+  await button('Details').waitFor();
+  for (const [width, height] of [[1024, 768], [768, 1024], [1280, 800]]) {
+    await page.setViewportSize({ width, height });
+    for (const isOpen of [false, true]) {
+      await expect(button('Details')).toHaveAttribute('aria-expanded', String(isOpen));
+      await expect(page.getByRole('link', { name: 'SVGStudio' }).first()).toBeVisible();
+      await expect(notice.getByRole('link')).toHaveCount(isOpen ? 2 : 0);
+      await expect(page.locator('.total').getByRole('button')).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await button('Details').click();
+    }
+  }
+  await page.setViewportSize(PHONES[1]);
+  await expect(notice).toContainText('4 files were left out');
+  expect((await notice.boundingBox()).height).toBeLessThan(70);
+  await button('Details').click();
+  await expect(notice.getByRole('link', { name: 'JSON Prettify' })).toBeVisible();
+  await button('Close this message').first().click();
+  await expect(notice).toBeHidden();
+  // Two lines need no button on a computer, and one is enough on a phone.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, [file('new.js', 'go( 1 );'), file('e.svg', 'x')]);
+  await expect(notice.getByRole('link', { name: 'SVGStudio' })).toBeVisible();
+  await expect(button('Details')).toBeHidden();
+});
+
 test('the first file that can be shown is selected, and an empty one says so', async ({ page }) => {
   await page.goto('./');
   const { row } = ui(page);
@@ -301,7 +333,8 @@ test('a dropped folder becomes a ZIP', async ({ page }) => {
   const many = Object.fromEntries(Array.from({ length: 230 }, (_, i) => [`part${i}.js`, `go( ${i} );`]));
   expect(await drop(page, '#input', { site: { js: many, 漢字: { 'ä.css': '.a { top: 0px }' }, 'bad.js': 'let', 'logo.svg': '<svg/>', 'notes.txt': 'x', node_modules: { 'x.js': 'x' } } })).toBe(true);
   await expect(page.getByRole('heading', { name: '232 files' })).toBeVisible();
-  await expect(page.locator('#notice')).toContainText('node_modules was left out.');
+  await expect(page.locator('#notice')).toContainText('1 folder was left out: node_modules.');
+  await expect(page.locator('#notice-summary')).toHaveText('2 files and 1 folder were left out');
   await page.getByLabel('Make a source map').check();
   const button = page.getByRole('button', { name: 'Download all (.zip)' });
   await expect(button).toHaveAttribute('aria-disabled', 'false', { timeout: 15_000 });

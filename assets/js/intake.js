@@ -7,7 +7,12 @@ const Intake = (() => {
   const OTHER_TOOLS = { json: 'JSON Prettify', svg: 'SVGStudio' };
   const SHOWN = 3;
 
-  const skippedFolder = (path) => path.split('/').slice(0, -1).find((part) => SKIPPED_FOLDERS.has(part.toLowerCase()));
+  // The path of the folder that is not wanted, if the file is in one.
+  function skippedFolder(path) {
+    const folders = path.split('/').slice(0, -1);
+    const at = folders.findIndex((part) => SKIPPED_FOLDERS.has(part.toLowerCase()));
+    return at < 0 ? null : folders.slice(0, at + 1).join('/');
+  }
 
   // ===== Where files come from =====
 
@@ -43,7 +48,7 @@ const Intake = (() => {
         if (entry instanceof Blob) {
           found.push({ path: entry.name, file: entry });
         } else if (entry.isDirectory) {
-          if (SKIPPED_FOLDERS.has(entry.name.toLowerCase())) folders.push(entry.name);
+          if (SKIPPED_FOLDERS.has(entry.name.toLowerCase())) folders.push(entry.fullPath.replace(/^\//, ''));
           else for (const child of await readFolder(entry)) await visit(child);
         } else {
           const path = entry.fullPath.replace(/^\//, '');
@@ -75,7 +80,7 @@ const Intake = (() => {
   // file is { path, bytes, modified, isText } and `left` what was left out.
   async function take({ found, folders = [], unreadable = 0 }, present = []) {
     const files = [];
-    const left = { folders: new Set(folders), others: 0, json: 0, svg: 0, large: [], tooMany: 0, tooMuch: 0, again: 0, unreadable };
+    const left = { folders: new Set(folders), others: 0, json: 0, svg: 0, large: [], tooMany: 0, tooMuch: 0, again: 0, unreadable, notText: null };
     let total = present.reduce((sum, { bytes }) => sum + bytes.length, 0);
     for (const { path, file } of found) {
       const folder = skippedFolder(path);
@@ -116,7 +121,7 @@ const Intake = (() => {
     const add = (text, tool = null) => list.push({ text, tool });
     for (const ending of ['json', 'svg']) if (left[ending] > 0) add(`${count(left[ending], `${ending.toUpperCase()} file`)} ${was(left[ending])} left out. The right tool is`, OTHER_TOOLS[ending]);
     if (left.others > 0) add(`${count(left.others, 'file')} ${was(left.others)} left out: not JavaScript, CSS or HTML.`);
-    if (left.folders.size > 0) add(`${[...left.folders].join(' and ')} ${was(left.folders.size)} left out.`);
+    if (left.folders.size > 0) add(`${count(left.folders.size, 'folder')} ${was(left.folders.size)} left out: ${[...new Set([...left.folders].map(Names.baseOf))].join(' and ')}.`);
     if (left.large.length > 0) {
       const names = left.large.slice(0, SHOWN).map(Names.baseOf).join(', ') + (left.large.length > SHOWN ? ` and ${left.large.length - SHOWN} more` : '');
       add(`${count(left.large.length, 'file')} ${was(left.large.length)} left out, because a file can have up to ${Sizes.format(LIMITS.each)}: ${names}.`);
@@ -125,8 +130,18 @@ const Intake = (() => {
     if (left.tooMuch > 0) add(`${count(left.tooMuch, 'file')} ${was(left.tooMuch)} left out, because all files together can have up to ${Sizes.format(LIMITS.all)}.`);
     if (left.again > 0) add(`${count(left.again, 'file')} ${was(left.again)} open already.`);
     if (left.unreadable > 0) add(`${count(left.unreadable, 'file')} could not be read.`);
+    if (left.notText) add(`${left.notText} is not in UTF-8, so it was not opened. Save it as UTF-8 first.`);
     return list;
   }
 
-  return { LIMITS, fromField, fromDrop, take, decode, describe };
+  // The same in one short line.
+  function summarize(left) {
+    const files = left.json + left.svg + left.others + left.large.length + left.tooMany + left.tooMuch + left.unreadable + (left.notText ? 1 : 0);
+    const folders = left.folders.size;
+    const parts = [files > 0 && count(files, 'file'), folders > 0 && count(folders, 'folder')].filter(Boolean);
+    if (parts.length > 0) return `${parts.join(' and ')} ${was(files + folders)} left out`;
+    return left.again > 0 ? `${count(left.again, 'file')} ${was(left.again)} open already` : '';
+  }
+
+  return { LIMITS, fromField, fromDrop, take, decode, describe, summarize };
 })();

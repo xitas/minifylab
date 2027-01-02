@@ -146,7 +146,9 @@ function renderCart() {
     wait();
   }
 
-  function showNotice(sentences) {
+  // What was left out, or null to take the message away.
+  function showNotice(left) {
+    const sentences = left ? Intake.describe(left) : [];
     $('notice-list').replaceChildren(...sentences.map(({ text, tool }) => {
       const item = document.createElement('li');
       item.append(text);
@@ -159,7 +161,24 @@ function renderCart() {
       return item;
     }));
     $('notice').hidden = sentences.length === 0;
-    if (sentences.length > 0) say(sentences.map(({ text, tool }) => (tool ? `${text} ${tool}.` : text)).join(' '));
+    if (sentences.length === 0) return;
+    $('notice-summary').textContent = Intake.summarize(left);
+    $('notice-details').setAttribute('aria-expanded', 'false');
+    fitNotice();
+    say(sentences.map(({ text, tool }) => (tool ? `${text} ${tool}.` : text)).join(' '));
+  }
+
+  // With more than two lines, on phones more than one, there is a short line, and
+  // the rest only on demand.
+  function fitNotice() {
+    if ($('notice').hidden) return;
+    const [line, list] = [$('notice-line'), $('notice-list')];
+    line.hidden = true;
+    list.hidden = false;
+    const lines = Math.round(list.clientHeight / parseFloat(getComputedStyle(list).lineHeight));
+    const isShort = lines <= (narrow.matches ? 1 : 2);
+    line.hidden = isShort;
+    list.hidden = !isShort && $('notice-details').getAttribute('aria-expanded') !== 'true';
   }
 
   // Focus must not get lost when what has it disappears.
@@ -372,15 +391,14 @@ function renderCart() {
     const { files: taken, left } = await Intake.take(source, present);
     if (state.doc !== doc || state.files !== files) return; // Something else was opened.
     const added = taken.map(makeItem);
-    const sentences = Intake.describe(left);
     const all = [...present, ...added].sort((a, b) => Names.compare(a.path, b.path));
     if (all.length === 1 && added.length === 1 && !added[0].isText) {
-      showNotice([...sentences, { text: `${Names.baseOf(added[0].path)} is not in UTF-8, so it was not opened. Save it as UTF-8 first.` }]);
+      showNotice({ ...left, notText: Names.baseOf(added[0].path) });
       return;
     }
-    showNotice(sentences);
+    showNotice(left);
     if (added.length === 0) {
-      if (sentences.length === 0) showToast('There are no files in it.');
+      if ($('notice').hidden) showToast('There are no files in it.');
       return;
     }
     hideToast();
@@ -668,7 +686,7 @@ function renderCart() {
     const back = snapshot();
     setDoc(makeDoc());
     startDoc();
-    showNotice([]);
+    showNotice(null);
     input.focus();
     showToast('The code was cleared.', back);
   });
@@ -678,7 +696,7 @@ function renderCart() {
       const { length } = state.files;
       keepFocus(() => {
         setFiles([]);
-        showNotice([]);
+        showNotice(null);
       }, input);
       // Some browsers ask first, so this can take a while.
       showToast(`${length} files were closed.`, back);
@@ -868,6 +886,14 @@ function renderCart() {
     } else if (state.doc.text === '') show();
     else startDoc();
   });
+  $('notice-details').addEventListener('click', () => {
+    const button = $('notice-details');
+    button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+    fitNotice();
+  });
+  window.addEventListener('resize', () => keepFocus(fitNotice));
+  // On tablets the files and the code are as high as the rest of the screen.
+  new ResizeObserver(() => app.style.setProperty('--notice', `${$('notice').offsetHeight}px`)).observe($('notice'));
   $('notice-close').addEventListener('click', () => keepFocus(() => { $('notice').hidden = true; }));
   $('toast-close').addEventListener('click', hideToast);
   $('toast-undo').addEventListener('click', () => undo?.());

@@ -18,7 +18,7 @@ const sentences = (left) => Intake.describe(left).map(({ text, tool }) => (tool 
 test('only code is taken, and the rest is named', async () => {
   const { files, left } = await Intake.take({
     found: ['a.js', 'x/b.CSS', 'x/c.htm', 'x/readme.md', 'x/logo.svg', 'x/package.json', 'x/tsconfig.json', 'x/node_modules/y/z.js', 'x/.git/hooks/a.js'].map((path) => file(path)),
-    folders: ['node_modules'],
+    folders: ['x/node_modules'],
     unreadable: 1,
   });
   assert.deepEqual(files.map(({ path }) => path), ['a.js', 'x/b.CSS', 'x/c.htm']);
@@ -26,10 +26,14 @@ test('only code is taken, and the rest is named', async () => {
     '2 JSON files were left out. The right tool is JSON Prettify.',
     '1 SVG file was left out. The right tool is SVGStudio.',
     '1 file was left out: not JavaScript, CSS or HTML.',
-    'node_modules and .git were left out.',
+    '2 folders were left out: node_modules and .git.',
     '1 file could not be read.',
   ]);
-  assert.deepEqual(sentences((await Intake.take({ found: [file('a.js')] })).left), []);
+  assert.equal(Intake.summarize(left), '5 files and 2 folders were left out');
+  const { left: none } = await Intake.take({ found: [file('a.js')] });
+  assert.deepEqual([sentences(none), Intake.summarize(none)], [[], '']);
+  assert.equal(Intake.summarize({ ...none, notText: 'a.js' }), '1 file was left out');
+  assert.equal(Intake.summarize({ ...none, again: 2 }), '2 files were open already');
 });
 
 test('the limits count what is open already', async () => {
@@ -73,7 +77,7 @@ test('dropped folders are read to the end', async () => {
   const { files, left } = await Intake.take(dropped);
   assert.equal(files.length, 252);
   assert.deepEqual(files.slice(-2).map(({ path }) => path), ['site/css/a.css', 'b.js']);
-  assert.deepEqual(sentences(left), ['1 file was left out: not JavaScript, CSS or HTML.', 'node_modules was left out.', '1 file could not be read.']);
+  assert.deepEqual(sentences(left), ['1 file was left out: not JavaScript, CSS or HTML.', '1 folder was left out: node_modules.', '1 file could not be read.']);
 });
 
 // ===== The queue =====

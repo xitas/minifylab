@@ -59,7 +59,10 @@
     </header>
 
     <div id="notice" class="notice" role="region" aria-label="Files that were left out" hidden>
-      <ul id="notice-list"></ul>
+      <div class="notice-text">
+        <p id="notice-line" class="notice-line" hidden><span id="notice-summary"></span> <button type="button" id="notice-details" class="link-button" aria-expanded="false" aria-controls="notice-list">Details</button></p>
+        <ul id="notice-list"></ul>
+      </div>
       <button type="button" id="notice-close" class="icon-button" aria-label="Close this message">×</button>
     </div>
 
