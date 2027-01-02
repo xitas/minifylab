@@ -17,6 +17,7 @@ const Minify = (() => {
   // { ok: true, language, code, isSmaller, isChecked, sizes, gzip, warnings, map }
   // { ok: false, language, error: { message, line, column, excerpt } }
   // `sizes` and `gzip` are { before, after }; without gzip in this browser, null.
+  // They leave out the line that names the source map.
   // `isChecked` tells that the code was read by the parser of its language, or that
   // the page was compared with the original. `map` is the source map as a text, or
   // null.
@@ -38,20 +39,21 @@ const Minify = (() => {
       let code = mark + result.code;
       let { map, warnings } = result;
       const isSmaller = Measure.bytes(code) < before;
+      let link = '';
       if (!isSmaller) {
         // What a warning says about the result is not true for the original.
-        warnings = code === text && warnings.length > 0 ? warnings : ['This can’t be made smaller, so the result is the original.'];
+        warnings = text === '' || (code === text && warnings.length > 0) ? warnings : ['This can’t be made smaller, so the result is the original.'];
         code = text;
         map = null;
       } else if (map) {
         const address = encodeURI(`${JSON.parse(map).file}.map`);
-        code += language === 'css' ? `\n/*# sourceMappingURL=${address} */` : `\n//# sourceMappingURL=${address}`;
+        link = language === 'css' ? `\n/*# sourceMappingURL=${address} */` : `\n//# sourceMappingURL=${address}`;
       }
       const [gzipBefore, gzipAfter] = await Promise.all([Measure.gzip(text), Measure.gzip(code)]);
       return {
         ok: true,
         language,
-        code,
+        code: code + link,
         isSmaller,
         isChecked: result.isChecked ?? true,
         sizes: { before, after: Measure.bytes(code) },

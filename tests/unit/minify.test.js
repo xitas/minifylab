@@ -7,6 +7,16 @@ const { loadEngine } = require('./engine.js');
 
 const { Minify } = loadEngine();
 
+test('the line that names the source map does not count', async () => {
+  for (const [language, text] of [['js', 'go( 1 );'], ['css', '.a { top: 1px }']]) {
+    const plain = await Minify.run({ text, language });
+    const mapped = await Minify.run({ text, language, options: { sourceMap: true } });
+    assert.ok(mapped.map && mapped.isSmaller);
+    assert.ok(mapped.code.startsWith(`${plain.code}\n`) && mapped.code.length > text.length);
+    assert.deepEqual([mapped.sizes, mapped.gzip], [plain.sizes, plain.gzip]);
+  }
+});
+
 test('sizes are bytes, and gzip is measured', async () => {
   const text = `log( "ä漢😀" );\n${'go( 1 );\n'.repeat(50)}`;
   const { code, sizes, gzip } = await Minify.run({ text });
@@ -26,7 +36,8 @@ test('a result that is not smaller is not used', async () => {
     assert.equal(code, text);
     assert.equal(sizes.after, sizes.before);
     assert.equal(map, null);
-    assert.deepEqual([...warnings], ['This can’t be made smaller, so the result is the original.']);
+    // An empty text needs no explanation.
+    assert.deepEqual([...warnings], text === '' ? [] : ['This can’t be made smaller, so the result is the original.']);
   }
   assert.equal((await Minify.run({ text: 'a{color:red}' })).isSmaller, false);
 });

@@ -12,6 +12,7 @@
   const MAX_EDIT = 300_000; // With more, Chromium needs seconds to show a field.
   const LINKS = { 'JSON Prettify': 'https://xitas.github.io/json-prettify/', SVGStudio: 'https://xitas.github.io/svgstudio/' };
   const CHECKED = { js: 'Checked: the result is valid JavaScript.', css: 'Checked: the result can be read as CSS.', html: 'Checked: browsers read the result like the original.' };
+  const MAP_NOTE = 'Sizes without the source map line.';
   const EXAMPLES = {
     js: `// Counts the items in the cart and shows the total
 const cartItems = new Map();
@@ -474,6 +475,7 @@ function renderCart() {
       if (!isOld) {
         for (const warning of result.warnings) notes.push({ text: warning, isWarning: result.isSmaller });
         if (result.isChecked) notes.push({ text: CHECKED[result.language] });
+        if (result.map && !isFiles) notes.push({ text: MAP_NOTE });
       }
     }
     if (isFiles && text === null && ['waiting', 'working'].includes(status)) notes.push({ text: status === 'working' ? 'Working…' : 'Waiting for the other files.' });
@@ -528,6 +530,7 @@ function renderCart() {
       const { renamed } = zipNames();
       if (renamed > 0) sentences.push(`${renamed} ${renamed === 1 ? 'file gets' : 'files get'} a new name in the ZIP, because another one has the same.`);
     }
+    if (isDone && files.some(({ result }) => result?.map)) sentences.push(MAP_NOTE);
     $('total-note').textContent = sentences.join(' ');
     for (const button of buttons('download-all')) {
       setOff(button, !isDone || zipping);
