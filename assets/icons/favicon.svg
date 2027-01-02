@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<style>.s{fill:#222222}.l{stroke:#f2f2f2}.t{display:none}@media (max-width:20px){.b{display:none}.t{display:inline}}@media (prefers-color-scheme:dark){.s{fill:#e8e8e8}.l{stroke:#1c1c1c}}</style>
+<rect class="s" width="32" height="32" rx="8"/>
+<path class="l b" d="M16 7v18M5 16h7M9 12.5l3.5 3.5L9 19.5M27 16h-7M23 12.5 19.5 16l3.5 3.5" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="l t" d="M4 16h6M7 12l4 4-4 4M28 16h-6M25 12l-4 4 4 4" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="l t" d="M16 6v20" stroke-width="4"/>
+</svg>
