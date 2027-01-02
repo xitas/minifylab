@@ -416,8 +416,7 @@ noscript .notice {
 }
 
 .about::backdrop {
-  background: var(--bg);
-  opacity: 0.75;
+  background: var(--backdrop);
 }
 
 .about-head {

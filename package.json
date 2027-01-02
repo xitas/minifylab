@@ -17,6 +17,7 @@
     "test:a11y": "playwright test --project=a11y",
     "serve": "node tools/serve.js",
     "vendor": "node tools/vendor.js",
+    "media": "node tools/make-media.js",
     "perf": "node tools/perf.js"
   },
   "devDependencies": {
